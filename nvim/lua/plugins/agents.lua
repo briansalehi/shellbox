@@ -95,7 +95,7 @@ end
 
 -- opencode has no system-prompt flag. Its prompts live in agent definitions at
 -- ~/.config/opencode/agent/<name>.md, whose frontmatter names the model they are
--- written for, so a model only picks up a prompt through --agent.
+-- written for, so a model only picks up a prompt as the session's agent.
 local function opencode_prompts()
     local out = {}
     for _, file in ipairs(vim.fn.glob(vim.fn.expand('~/.config/opencode/agent') .. '/*.md',
@@ -137,16 +137,26 @@ local function opencode_model_names()
     return model_cache
 end
 
+-- The opencode TUI takes no --model or --agent and ignores both without an error
+-- (only `run` and `mini` accept them). The model and agent go in through
+-- OPENCODE_CONFIG_CONTENT instead, and that is read only by a server started
+-- with this environment: the shared background service was started without it,
+-- so every opencode agent runs its own server with --standalone.
+local function opencode_launch(label, config)
+    return {
+        label = label,
+        env   = { OPENCODE_CONFIG_CONTENT = vim.json.encode(config) },
+    }
+end
+
 local function opencode_models()
     local prompts = opencode_prompts()
     local out = {}
     for _, model in ipairs(opencode_model_names()) do
         local prompt = prompts[model]
-        table.insert(out, {
-            label = prompt and ('%s  [%s]'):format(model, prompt) or model,
-            args  = prompt and { '--model', model, '--agent', prompt }
-                            or { '--model', model },
-        })
+        table.insert(out, opencode_launch(
+            prompt and ('%s  [%s]'):format(model, prompt) or model,
+            { model = model, default_agent = prompt }))
     end
     return out
 end
@@ -173,30 +183,22 @@ local opencode_readonly = {
     },
     plugin = { 'file://' .. vim.fn.stdpath('config') .. '/scripts/agent-state.ts' },
 }
-local opencode_readonly_config = vim.json.encode(opencode_readonly)
 
 -- Judging whether code is right needs reasoning, so with an ollama model the
 -- mentor turns thinking on, even where the model's config turns it off. It is set
 -- on that one model rather than on the agent, because agent options reach every
 -- provider and a hosted one rejects a `think` argument it does not know.
-local function opencode_thinking_config(model)
-    local id = model:match('^ollama/(.+)$')
-    if not id then return nil end
-    return vim.json.encode(vim.tbl_extend('force', opencode_readonly, {
-        provider = { ollama = { models = { [id] = { options = { think = true } } } } },
-    }))
-end
-
 local function opencode_readonly_models(role)
     return function()
         local out = {}
         for _, model in ipairs(opencode_model_names()) do
-            local thinking = role == 'mentor' and opencode_thinking_config(model)
-            table.insert(out, {
-                label = model,
-                args  = { '--model', model, '--agent', role },
-                env   = thinking and { OPENCODE_CONFIG_CONTENT = thinking } or nil,
-            })
+            local config = vim.tbl_extend('force', opencode_readonly,
+                { model = model, default_agent = role })
+            local id = role == 'mentor' and model:match('^ollama/(.+)$')
+            if id then
+                config.provider = { ollama = { models = { [id] = { options = { think = true } } } } }
+            end
+            table.insert(out, opencode_launch(model, config))
         end
         return out
     end
@@ -236,6 +238,14 @@ end
 
 -- opencode splits $VISUAL on spaces and runs it without a shell
 local opencode_visual = 'nvim --clean -l ' .. vim.fn.stdpath('config') .. '/scripts/remote-edit.lua'
+
+-- opencode restores every session it had open as a tab, across restarts and
+-- servers. This window holds one session, so the tab strip is turned off here;
+-- an opencode started outside nvim keeps its tabs.
+local opencode_env = {
+    VISUAL = opencode_visual,
+    OPENCODE_CLI_CONFIG_CONTENT = vim.json.encode({ tabs = { mode = 'off' } }),
+}
 
 -- Full-screen TUI: no scrollback in the buffer, so normal-mode scrolling is sent
 -- to opencode as its own message-scrolling keys. ESC before a control character
@@ -290,7 +300,8 @@ agents.setup({
         {
             name = 'opencode',
             cmd = 'opencode',
-            env = { VISUAL = opencode_visual },
+            args = { '--standalone' },
+            env = opencode_env,
             normal_keys = opencode_keys,
             models = opencode_models,
         },
@@ -299,14 +310,16 @@ agents.setup({
         {
             name = 'oc-review',
             cmd = 'opencode',
-            env = { VISUAL = opencode_visual, OPENCODE_CONFIG_CONTENT = opencode_readonly_config },
+            args = { '--standalone' },
+            env = opencode_env,
             normal_keys = opencode_keys,
             models = opencode_readonly_models('observer'),
         },
         {
             name = 'oc-mentor',
             cmd = 'opencode',
-            env = { VISUAL = opencode_visual, OPENCODE_CONFIG_CONTENT = opencode_readonly_config },
+            args = { '--standalone' },
+            env = opencode_env,
             normal_keys = opencode_keys,
             models = opencode_readonly_models('mentor'),
         },

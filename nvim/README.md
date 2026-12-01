@@ -276,11 +276,17 @@ prompt asks for proposals as fenced `diff` blocks with `---`/`+++` headers and
 `@@` hunk lines, so each one says where it lands. Because claude refuses `--append-system-prompt` together with
 `--append-system-prompt-file`, it inlines the picked model's prompt file and
 appends the review rules to that text. Opencode lists what
-`opencode models` reports (read once per session, it takes about a second) and
-launches `--model <provider/model>`; opencode has no prompt-file flag, so a prompt
-reaches it only as an agent definition in `~/.config/opencode/agent/*.md` whose
-frontmatter `model:` names that model, and such a model is shown as
-`ollama/qwen3:8b  [name]` and launched with `--agent <name>` as well. Cursor lists
+`opencode models` reports (read once per session, it takes about a second). The
+opencode TUI ignores `--model` and `--agent`, so the picked model goes in as
+`model` in `OPENCODE_CONFIG_CONTENT`. Only a server started with that variable
+reads it, so every opencode agent here runs its own server with `--standalone`
+instead of the shared background service. Opencode has no prompt-file flag, so a
+prompt reaches it only as an agent definition in `~/.config/opencode/agent/*.md`
+whose frontmatter `model:` names that model. Such a model is shown as
+`ollama/qwen3:8b  [name]` and launched with `default_agent` set to `<name>` as well.
+Opencode reopens every session it had open as a tab, so these launches also set
+`OPENCODE_CLI_CONFIG_CONTENT` to `{"tabs":{"mode":"off"}}`. A single `ctrl+c`
+then quits opencode and closes the window. Cursor lists
 what `cursor-agent --list-models` reports (cached the same way, and it exits
 non-zero until `cursor-agent login` has run) and launches `--model <name>` with
 nothing else: cursor takes its instructions from `.cursor/rules` and `AGENTS.md`,
@@ -322,7 +328,8 @@ goal. Once it runs, `\acm` shows or hides it.
 `\aom` and `\aoo` are the same mentor and observer on opencode, as the agents
 `oc-mentor` and `oc-review`, through opencode's model picker. They set
 `OPENCODE_CONFIG_CONTENT`, which opencode merges over the user's config for that
-launch only, to add two agents, `mentor` and `observer`, and the plugin
+launch only, to add two agents, `mentor` and `observer` (made the session's
+`default_agent`), and the plugin
 `scripts/agent-state.ts`. So nothing is installed under `~/.config/opencode` and
 other opencode sessions never load them. The agents deny `edit`, which covers every
 file-writing tool, and `task`, ask before each `bash` command, and carry the same

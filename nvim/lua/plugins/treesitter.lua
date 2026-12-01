@@ -1,5 +1,15 @@
 -- tree sitter
-require('nvim-treesitter').install({"c", "cpp", "lua", "cmake", "python", "rust", "bash"})
+-- nvim-treesitter's install() is a no-op when a parser is already present
+-- (config.get_installed() counts parser .so files, not query symlinks), so a
+-- cpp parser with no runtime/queries/cpp/highlights.scm silently loses all
+-- C++ syntax colors. force only when cpp highlighting query is missing;
+-- :wait() blocks until the async install finishes before FileType fires
+-- vim.treesitter.start() below.
+local cpp_query_missing = #vim.api.nvim_get_runtime_file("queries/cpp/highlights.scm", true) == 0
+require('nvim-treesitter').install(
+    { "c", "cpp", "lua", "cmake", "python", "rust", "bash" },
+    { force = cpp_query_missing }
+):wait(300000)
 
 vim.api.nvim_create_autocmd('FileType', {
     pattern = { 'c', 'cpp', 'lua', 'cmake', 'python', 'rust' },
