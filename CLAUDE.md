@@ -9,13 +9,17 @@ distro/OS at runtime). It has **three deployment mechanisms** — knowing which 
 directory uses is the key to working here:
 
 1. **`make`-installed** (`scripts/`, `aliases/`, `services/` + `systemd/`) — copied into place.
-2. **Symlink-deployed** (`bash/`, `nvim/`, `tmux/`, `mutt/`, `msmtp/`, `ssh/`, `llvm/`, `gnupg/`) — the
+2. **Symlink-deployed** (`bash/`, `nvim/`, `tmux/`, `mutt/`, `msmtp/`, `ssh/`, `llvm/`, `gnupg/`,
+   `git/`, `bat/`, `models/`) — the
    home-directory config path is a symlink back into this repo, so **editing a file here edits
    the live config directly**. E.g. `~/.bashrc → bash/bashrc`, `~/.config/nvim → nvim/`,
    `~/.tmux.conf → tmux/tmux.conf`, `~/.gnupg/gpg-agent.conf → gnupg/gpg-agent.conf` (only that
    file is linked, the rest of `~/.gnupg` holds keys and stays out of the repo; run
-   `gpgconf --reload gpg-agent` after editing it). There is no install step for these; changes take effect on
-   next shell/app start.
+   `gpgconf --reload gpg-agent` after editing it). `make <dir>` (or `make configs` for all) creates
+   the links once, from the `config_<dir> := <repo path>:<path under $HOME>` table in the
+   `Makefile`. It replaces an existing file or symlink and refuses to replace a real directory.
+   After that, changes take effect on next shell/app start. A new config needs one `config_<dir>`
+   line, which the `configs` list picks up automatically.
 3. **`skills/`** — both: `make <skill>` symlinks `skills/<name>` to
    `~/.claude/skills/<name>`, and after that one-time step edits here are live. Deployed with a
    symlink rather than a copy on purpose, so a skill can be edited while it is in use.
@@ -23,11 +27,15 @@ directory uses is the key to working here:
 ## Commands
 
 - `make` (or `make help`) — list all installable targets (generated dynamically from the
-  contents of `scripts/`, `aliases/`, `services/`, `skills/`).
-- `make all` — install every script, alias, service and skill.
+  contents of `scripts/`, `aliases/`, `services/`, `skills/` and the `config_*` table), grouped by
+  type.
+- `make all` — install every script, alias, service and skill. It deliberately leaves out configs,
+  so it never replaces `~/.bashrc` or other live configs.
+- `make scripts`, `make aliases`, `make services`, `make skills`, `make configs` — install one
+  whole group.
 - `make <name>` — install a single script/alias/service by filename, or a skill by directory
-  name (e.g. `make clip`, `make task`, `make ninja-maintenance`, `make speedport`).
-- `make skills` — install every skill.
+  name, or link a config by directory name (e.g. `make clip`, `make task`,
+  `make ninja-maintenance`, `make speedport`, `make bash`).
 - `make test` — **the only lint/test**: runs `shellcheck` over `scripts/*`, `aliases/*`,
   `services/*`. Run this after editing any shell file.
 
