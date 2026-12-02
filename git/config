@@ -34,5 +34,3 @@
     smtpserver = /usr/bin/msmtp
     confirm = always
     annotate = yes
-[diff]
-	external = difft
