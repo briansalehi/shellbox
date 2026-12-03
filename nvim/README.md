@@ -293,14 +293,16 @@ nothing else: cursor takes its instructions from `.cursor/rules` and `AGENTS.md`
 so it has no prompt flag to pair with a model.
 
 `\aco` turns on pair programming on save for this repository
-(`lua/agent-observer.lua`). It starts the reviewer if it is not running and leaves
-you in your buffer. Nothing polls: a `:w` is sent at once and opens a 2-second window,
+(`lua/agent-observer.lua`). If the reviewer is not running, it asks for your goal,
+then starts it in the background and leaves you in your buffer. The goal is
+appended to its system prompt, so no turn runs before your first save; an empty
+goal observes without one and `<Esc>` starts nothing. To change the goal, restart
+the session. Nothing polls: a `:w` is sent at once and opens a 2-second window,
 and saves inside it go together as one message when it closes, so a burst of saves
 costs at most one message every 2 seconds. A save with no change sends nothing. The reviewer comments only, proposes edits as diff hunks and replies
 `looks good` when there is nothing to raise; if its window is hidden, anything else
-raises a notification. Those instructions go with the first diff of a session
-and again after `/clear`, a resume or a compaction, so later saves send only the
-diff. The message is typed into its terminal, and an Enter landing
+raises a notification. Its role is in its system prompt, as the mentor's is, so
+saves send only the diff. The message is typed into its terminal, and an Enter landing
 on a permission prompt could answer it, so claude hooks passed through `--settings`
 report its state via `scripts/agent-state.lua`, and saves are held while it is
 working or while you are typing in its terminal. An unsent draft left in its prompt
@@ -319,11 +321,10 @@ lives, with no toggle. It checks each save line by line against the current step
 deciding, ends its reply with `Step N done` or `Step N: <what is wrong>`, stays on a
 step until it is right, then gives the next one, and says `Goal done` after the last.
 A save that comes before any goal makes it read what it needs, say what it guessed,
-and carry on mentoring toward that guess without waiting for you. Its role is in its system prompt rather than sent with the
-diffs, because the goal comes before the first save. With its window hidden, the
-last line of each reply, its verdict, raises a notification. `\acm` starts it in the background
-like `\aco`, leaving you in your buffer, so you switch to its window to state your
-goal. Once it runs, `\acm` shows or hides it.
+and carry on mentoring toward that guess without waiting for you. With its window hidden, the
+last line of each reply, its verdict, raises a notification. `\acm` opens it focused and in insert
+mode, so you type your goal and its reply gives you step 1 before you write. Once it runs,
+`\acm` shows or hides it.
 
 `\aom` and `\aoo` are the same mentor and observer on opencode, as the agents
 `oc-mentor` and `oc-review`, through opencode's model picker. They set

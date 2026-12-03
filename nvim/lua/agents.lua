@@ -429,7 +429,8 @@ function M.pick_model(name, opts)
         return
     end
 
-    local items = agent.models()
+    -- opts.goal reaches the list so a role can put it in its system prompt
+    local items = agent.models(opts.goal)
     if #items == 0 then
         vim.notify(('agents: no models found for %s'):format(agent.name), vim.log.levels.WARN)
         return

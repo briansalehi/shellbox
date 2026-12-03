@@ -54,6 +54,18 @@ local review_prompt = table.concat({
     'If I want an edit made, I restart the session with a writing agent.',
 }, ' ')
 
+-- Observer mode: I know how to do something and want a second pair of eyes.
+-- Its role lives here rather than in the saves, and the goal asked for at launch
+-- is appended to it (with_goal), so no turn runs before the first save.
+local observer_prompt = table.concat({
+    'You are pair programming with me: I write the code, you watch for mistakes.',
+    'Each message that starts with "Saved:" is the diff of a change I just saved.',
+    'Judge each change only, against my goal if one is given below, using what you already know from earlier saves, and do not repeat earlier comments.',
+    'If there is nothing worth raising, reply with exactly: looks good.',
+    'Otherwise comment briefly and propose edits as diff hunks.',
+    'Only run a tool if the change cannot be judged without it.',
+}, ' ')
+
 -- Mentor mode: I do not know how to do something yet and want to write it myself.
 -- Its saves reach it through lua/agent-observer.lua, which sends no instructions
 -- of its own for this agent, so the whole role lives here.
@@ -77,13 +89,19 @@ local mentor_prompt = table.concat({
     'After the last step, reply "Goal done" and summarize what was built.',
 }, ' ')
 
+local function with_goal(rules, goal)
+    if not goal or vim.trim(goal) == '' then return rules end
+    return rules .. '\n\nMy goal for this session: ' .. vim.trim(goal)
+end
+
 -- claude refuses --append-system-prompt together with --append-system-prompt-file,
 -- so the model's prompt file is inlined and the given rules appended to its text.
 local function claude_readonly_models(rules)
-    return function()
+    return function(goal)
         local out = {}
         for _, p in ipairs(claude_prompts()) do
-            local prompt = table.concat(vim.fn.readfile(p.file), '\n') .. '\n\n' .. rules
+            local prompt = table.concat(vim.fn.readfile(p.file), '\n') .. '\n\n'
+                .. with_goal(rules, goal)
             table.insert(out, {
                 label = p.model,
                 args  = { '--model', p.model, '--append-system-prompt', prompt },
@@ -178,7 +196,7 @@ end
 
 local opencode_readonly = {
     agent = {
-        observer = opencode_role(review_prompt),
+        observer = opencode_role(review_prompt .. ' ' .. observer_prompt),
         mentor   = opencode_role(review_prompt .. ' ' .. mentor_prompt),
     },
     plugin = { 'file://' .. vim.fn.stdpath('config') .. '/scripts/agent-state.ts' },
@@ -189,11 +207,12 @@ local opencode_readonly = {
 -- on that one model rather than on the agent, because agent options reach every
 -- provider and a hosted one rejects a `think` argument it does not know.
 local function opencode_readonly_models(role)
-    return function()
+    return function(goal)
         local out = {}
         for _, model in ipairs(opencode_model_names()) do
-            local config = vim.tbl_extend('force', opencode_readonly,
+            local config = vim.tbl_extend('force', vim.deepcopy(opencode_readonly),
                 { model = model, default_agent = role })
+            config.agent[role].prompt = with_goal(config.agent[role].prompt, goal)
             local id = role == 'mentor' and model:match('^ollama/(.+)$')
             if id then
                 config.provider = { ollama = { models = { [id] = { options = { think = true } } } } }
@@ -287,7 +306,7 @@ agents.setup({
             name = 'review',
             cmd = 'claude',
             args = readonly_args,
-            models = claude_readonly_models(review_prompt),
+            models = claude_readonly_models(review_prompt .. ' ' .. observer_prompt),
         },
         -- the same read-only claude with the mentor role on top; a separate agent
         -- so the observer and the mentor never share a system prompt
@@ -459,21 +478,29 @@ local function background_opts(name)
     return opts
 end
 
--- Observing starts the agent if needed, in the background.
+-- Observing starts the agent if needed, in the background, after asking for the
+-- goal that goes into its system prompt. An empty goal observes without one;
+-- <Esc> starts nothing.
 local function toggle_observe(name)
     return function() observer.toggle(name, function()
-        agents.pick_model(name, background_opts(name))
+        vim.ui.input({ prompt = name .. ' goal: ' }, function(goal)
+            if not goal then return end
+            local opts = background_opts(name)
+            opts.goal = goal
+            agents.pick_model(name, opts)
+        end)
     end) end
 end
 
 -- The mentor takes every save for as long as it runs, so there is nothing to
--- switch on: the key starts it in the background, then shows or hides it.
+-- switch on: the key starts it focused, so the goal can be typed at once, then
+-- shows or hides it.
 local function toggle_mentor(name)
     return function()
         if agents.session(name, agents.project_root()) then
             agents.toggle(name)
         else
-            agents.pick_model(name, background_opts(name))
+            agents.pick_model(name, launch_opts(name))
         end
     end
 end

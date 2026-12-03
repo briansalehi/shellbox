@@ -2,11 +2,12 @@
 -- session running in the same repository. Agents take one of two roles:
 --
 --   observer  you know what you are doing and it watches for mistakes. Forwarding
---             is toggled per repository, and its instructions travel with the
---             diffs, because the same agent can also run without observing.
+--             is toggled per repository.
 --   mentor    you do not know how yet and want to write it yourself. Forwarding is
---             on for as long as the session lives, and its role is in its system
---             prompt, because you state your goal before the first save.
+--             on for as long as the session lives.
+--
+-- Both roles are in the agent's system prompt (lua/plugins/agents.lua), because
+-- you state your goal before the first save, so the saves carry only diffs.
 --
 -- Nothing polls. A save is sent at once and opens a short window; saves inside
 -- the window go together when it closes, so a burst of saves costs at most one
@@ -17,9 +18,6 @@
 -- Claude's hooks and opencode's plugin (scripts/agent-state.ts) report its state
 -- through scripts/agent-state.lua, and anything saved in the meantime is held and
 -- sent together once the agent is idle.
---
--- The observer's instructions go with the first diff a session gets, and again
--- after /clear, a resume or a compaction, which may have lost them.
 
 local agents = require('agents')
 
@@ -32,13 +30,6 @@ local MAX_DIFF_LINES = 500
 
 local roles = {
     observer = {
-        instructions = table.concat({
-            'You are pair programming with me. Each message that starts with "Saved:" is the diff of a change I just saved.',
-            'Judge each change only, using what you already know from earlier saves, and do not repeat earlier comments.',
-            'If there is nothing worth raising, reply with exactly: looks good.',
-            'Otherwise comment briefly and propose edits as diff hunks.',
-            'Only run a tool if the change cannot be judged without it.',
-        }, ' '),
         quiet = 'looks good',
     },
     -- the mentor ends a reply with its verdict, so it decides only after checking
@@ -53,7 +44,6 @@ local function mode(role)
         states   = {},   -- root -> { value = 'idle' | 'busy', job }
         awaiting = {},   -- root -> a reply to a save is due
         window   = {},   -- root -> 'open' | 'again' while saves are being batched
-        briefed  = {},   -- root -> job of the session that has the instructions
     })
 end
 
@@ -82,7 +72,7 @@ local function sanitize(text)
     return (text:gsub('[%z\1-\8\11-\31\127]', ''))
 end
 
-local function build_message(m, root, brief)
+local function build_message(m, root)
     local parts, total = {}, 0
     local paths = vim.tbl_keys(m.pending[root] or {})
     table.sort(paths)
@@ -103,8 +93,7 @@ local function build_message(m, root, brief)
         end
     end
     if #parts == 0 then return nil end
-    local message = 'Saved:\n' .. table.concat(parts, '\n')
-    return brief and message .. '\n' .. m.instructions or message
+    return 'Saved:\n' .. table.concat(parts, '\n')
 end
 
 local function flush(name, root)
@@ -116,11 +105,9 @@ local function flush(name, root)
     -- you are typing in the agent: TermLeave tries again
     if vim.api.nvim_get_current_buf() == s.buf and vim.fn.mode():sub(1, 1) == 't' then return end
 
-    local brief = m.instructions ~= nil and m.briefed[root] ~= s.job
-    local message = build_message(m, root, brief)
+    local message = build_message(m, root)
     m.pending[root] = nil
     if not message then return end
-    m.briefed[root] = s.job
 
     state.value = 'busy'   -- until the hooks say otherwise, so nothing sends twice
     m.awaiting[root] = true
@@ -150,7 +137,6 @@ end
 function M.on_state(name, root, event, message)
     local m = modes[name]
     if not m then return end
-    if event == 'start' or event == 'compact' then m.briefed[root] = nil end
     -- a compaction can happen in the middle of a turn, so it says nothing about state
     if event == 'compact' then return end
     local s = agents.session(name, root)
