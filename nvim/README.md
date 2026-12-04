@@ -300,9 +300,12 @@ appended to its system prompt, so no turn runs before your first save; an empty
 goal reviews without one and `<Esc>` starts nothing. To change the goal, restart
 the session. Nothing polls: a `:w` is sent at once and opens a 2-second window,
 and saves inside it go together as one message when it closes, so a burst of saves
-costs at most one message every 2 seconds. A save with no change sends nothing. The reviewer comments only, proposes edits as diff hunks and replies
-`looks good` when there is nothing to raise; if its window is hidden, anything else
-raises a notification. Its role is in its system prompt, as the tutor's is, so
+costs at most one message every 2 seconds. A save with no change sends nothing. The reviewer comments only and proposes edits as diff hunks. Each reply starts with
+a verdict: `looks good`, `looks good, notice: …` or `needs work: …`. A notice, which
+the tutor gives too, flags changes that contradict each other, go against current
+best practice or work against the goal, with best practice ranked above the goal.
+A bare `looks good` stays quiet; if its window is hidden, anything else raises a
+notification with the verdict line. Its role is in its system prompt, as the tutor's is, so
 saves send only the diff. The message is typed into its terminal, and an Enter landing
 on a permission prompt could answer it, so claude hooks passed through `--settings`
 report its state via `scripts/agent-state.lua`, and saves are held while it is
@@ -317,6 +320,9 @@ want to write it yourself; the reviewer is for when you know how and want a seco
 pair of eyes. The tutor is a separate `tutor` agent with the reviewer's read-only
 rules plus a tutor prompt. `\act` asks for your goal and sends it as the tutor's
 first message (`<Esc>` starts nothing, an empty goal starts it without one). It
+first reads every plan already in `tutorials/`. A plan that matches the goal is
+resumed at its first undone step, and one that is close but different makes it ask
+whether to use that plan, update it, or write a new one. Otherwise it
 plans the goal as very small, detailed steps and writes the plan to
 `tutorials/<name>.md` in the repository, then replies with the plan and only the
 first step. Each step says why it is needed, what it changes and where, and how the
