@@ -1,7 +1,7 @@
 -- Coding agents in a 15% right split (50% when horizontal). The engine is lua/agents.lua; this file is the agent table and the keymaps.
 
 local agents = require('agents')
-local observer = require('agent-observer')
+local saves = require('agent-saves')
 local map = require('plugins.util').fn_map
 
 -- Each ~/.config/models/claude/<model>.md holds the prompt to append when running
@@ -36,11 +36,12 @@ local function claude_default_args()
     return {}
 end
 
--- Reviewer mode. --disallowedTools covers Edit, Write, NotebookEdit and Agent;
--- Bash can still put bytes on disk, so that part is spelled out in the prompt.
+-- Read-only rules for the reviewer and the tutor. --disallowedTools covers Edit,
+-- Write, NotebookEdit and Agent; Bash can still put bytes on disk, so that part is
+-- spelled out in the prompt.
 -- This prompt is loaded in every repository, so it must not name any one
 -- project's layout or install paths.
-local review_prompt = table.concat({
+local readonly_prompt = table.concat({
     'You are a peer reviewer, not a writer.',
     'Never modify a file: not in the repository, not anywhere in my configuration,',
     'and not through any Bash command that writes to disk --',
@@ -54,10 +55,10 @@ local review_prompt = table.concat({
     'If I want an edit made, I restart the session with a writing agent.',
 }, ' ')
 
--- Observer mode: I know how to do something and want a second pair of eyes.
+-- Reviewer mode: I know how to do something and want a second pair of eyes.
 -- Its role lives here rather than in the saves, and the goal asked for at launch
 -- is appended to it (with_goal), so no turn runs before the first save.
-local observer_prompt = table.concat({
+local reviewer_prompt = table.concat({
     'You are pair programming with me: I write the code, you watch for mistakes.',
     'Each message that starts with "Saved:" is the diff of a change I just saved.',
     'Judge each change only, against my goal if one is given below, using what you already know from earlier saves, and do not repeat earlier comments.',
@@ -66,17 +67,26 @@ local observer_prompt = table.concat({
     'Only run a tool if the change cannot be judged without it.',
 }, ' ')
 
--- Mentor mode: I do not know how to do something yet and want to write it myself.
--- Its saves reach it through lua/agent-observer.lua, which sends no instructions
--- of its own for this agent, so the whole role lives here.
-local mentor_prompt = table.concat({
-    'You are my mentor. I write every line myself; you teach me how, one small step at a time.',
-    'When I state a goal, read what you need, then reply with the plan as a numbered list of steps, one line each,',
-    'each step a change I can write and save in a few minutes.',
-    'Then present only step 1: what to change, where, and why, with a diff block as the reference.',
+-- Tutor mode: I do not know how to do something yet and want to write it myself.
+-- The goal asked for at launch is its first message (goal_message). Its saves
+-- reach it through lua/agent-saves.lua, which sends no instructions of its own
+-- for this agent, so the whole role lives here. The plan file is the one write
+-- it may make: tutor_args and the opencode tutor allow edits under tutorials/.
+local tutor_prompt = table.concat({
+    'You are my tutor. I write every line myself; you teach me how, in very small steps.',
+    'My first message states my goal.',
+    'Read what you need to understand the code involved, then plan the goal as very small, detailed steps:',
+    'each step a change of a few lines that I can write and save in a few minutes, in the order I should write them.',
+    'Write the plan as a markdown file at tutorials/<name>.md under the current directory, where <name> is a short kebab-case name for the goal,',
+    'holding a title, the goal, and the numbered steps, each with what to change, where, and why.',
+    'That file is the one exception to never modifying a file: create and update it, and never write anything else.',
+    'When the plan changes, update the file to match.',
+    'Then reply with the path of the plan file and the steps, one line each, and present only step 1.',
+    'Present every step the same way: why we do it, what it changes and where, and how the code it adds works,',
+    'then the change as a diff block for reference.',
     'Each message that starts with "Saved:" is the diff of what I just saved.',
     'If a save arrives before I have stated a goal, do not ask me for one: read whatever files you need to work out what I am doing,',
-    'say in one line what you guessed, then make the plan for that goal and judge the save against it as below.',
+    'say in one line what you guessed, then make and write the plan for that goal and judge the save against it as below.',
     'Judge every save before you decide anything. First restate what the current step requires.',
     'Then go through my diff line by line against it and against the code around it, and name each mistake:',
     'wrong logic, wrong names or types, missing pieces, anything that will not compile or run.',
@@ -94,18 +104,26 @@ local function with_goal(rules, goal)
     return rules .. '\n\nMy goal for this session: ' .. vim.trim(goal)
 end
 
+-- The tutor's first message. Starting with a word keeps a goal that begins with
+-- a dash from being read as a flag.
+local function goal_message(goal)
+    if not goal or vim.trim(goal) == '' then return nil end
+    return 'My goal: ' .. vim.trim(goal)
+end
+
 -- claude refuses --append-system-prompt together with --append-system-prompt-file,
 -- so the model's prompt file is inlined and the given rules appended to its text.
-local function claude_readonly_models(rules)
+-- With goal_first the goal is the first message rather than part of the rules.
+local function claude_readonly_models(rules, goal_first)
     return function(goal)
         local out = {}
         for _, p in ipairs(claude_prompts()) do
             local prompt = table.concat(vim.fn.readfile(p.file), '\n') .. '\n\n'
-                .. with_goal(rules, goal)
-            table.insert(out, {
-                label = p.model,
-                args  = { '--model', p.model, '--append-system-prompt', prompt },
-            })
+                .. (goal_first and rules or with_goal(rules, goal))
+            local args = { '--model', p.model, '--append-system-prompt', prompt }
+            local message = goal_first and goal_message(goal)
+            if message then table.insert(args, message) end
+            table.insert(out, { label = p.model, args = args })
         end
         return out
     end
@@ -160,9 +178,10 @@ end
 -- OPENCODE_CONFIG_CONTENT instead, and that is read only by a server started
 -- with this environment: the shared background service was started without it,
 -- so every opencode agent runs its own server with --standalone.
-local function opencode_launch(label, config)
+local function opencode_launch(label, config, args)
     return {
         label = label,
+        args  = args,
         env   = { OPENCODE_CONFIG_CONTENT = vim.json.encode(config) },
     }
 end
@@ -185,25 +204,29 @@ end
 -- one rather than adding to it, and it takes the place of any model-paired prompt
 -- from ~/.config/opencode/agent. edit covers every file-writing tool and task is
 -- the subagent route; bash asks, as claude does, and the prompt rules out writes.
-local function opencode_role(prompt)
+local function opencode_role(prompt, edit)
     return {
         mode = 'primary',
         description = 'read-only, set up by nvim',
         prompt = prompt,
-        permission = { edit = 'deny', task = 'deny', bash = 'ask' },
+        permission = { edit = edit or 'deny', task = 'deny', bash = 'ask' },
     }
 end
 
+-- The tutor writes its plan under tutorials/. Every other edit asks rather than
+-- being denied: JSON objects carry no order, and if '*' were matched last a deny
+-- would block the plan too.
 local opencode_readonly = {
     agent = {
-        observer = opencode_role(review_prompt .. ' ' .. observer_prompt),
-        mentor   = opencode_role(review_prompt .. ' ' .. mentor_prompt),
+        reviewer = opencode_role(readonly_prompt .. ' ' .. reviewer_prompt),
+        tutor    = opencode_role(readonly_prompt .. ' ' .. tutor_prompt,
+                                 { ['*'] = 'ask', ['tutorials/**'] = 'allow' }),
     },
     plugin = { 'file://' .. vim.fn.stdpath('config') .. '/scripts/agent-state.ts' },
 }
 
 -- Judging whether code is right needs reasoning, so with an ollama model the
--- mentor turns thinking on, even where the model's config turns it off. It is set
+-- tutor turns thinking on, even where the model's config turns it off. It is set
 -- on that one model rather than on the agent, because agent options reach every
 -- provider and a hosted one rejects a `think` argument it does not know.
 local function opencode_readonly_models(role)
@@ -212,12 +235,19 @@ local function opencode_readonly_models(role)
         for _, model in ipairs(opencode_model_names()) do
             local config = vim.tbl_extend('force', vim.deepcopy(opencode_readonly),
                 { model = model, default_agent = role })
-            config.agent[role].prompt = with_goal(config.agent[role].prompt, goal)
-            local id = role == 'mentor' and model:match('^ollama/(.+)$')
+            -- the tutor gets its goal as the first message, the reviewer in its prompt
+            local args
+            if role == 'tutor' then
+                local message = goal_message(goal)
+                args = message and { '--prompt', message }
+            else
+                config.agent[role].prompt = with_goal(config.agent[role].prompt, goal)
+            end
+            local id = role == 'tutor' and model:match('^ollama/(.+)$')
             if id then
                 config.provider = { ollama = { models = { [id] = { options = { think = true } } } } }
             end
-            table.insert(out, opencode_launch(model, config))
+            table.insert(out, opencode_launch(model, config, args))
         end
         return out
     end
@@ -286,10 +316,17 @@ local opencode_keys = {
 
 -- Write puts bytes on disk exactly like Edit, and a subagent has its own tool
 -- set, so Agent is an edit delegated one level down. The hooks are how
--- lua/agent-observer.lua knows it is safe to type into the session.
+-- lua/agent-saves.lua knows it is safe to type into the session.
 -- --disallowedTools takes every word after it, so it has to stay last.
-local readonly_args = { '--chrome', '--settings', observer.hook_settings(),
+local readonly_args = { '--chrome', '--settings', saves.hook_settings(),
                         '--disallowedTools', 'Edit', 'Write', 'NotebookEdit', 'Agent' }
+
+-- The tutor keeps Edit and Write for its plan file. An Edit rule covers every
+-- file-writing tool, so edits under tutorials/ go through and any other one asks,
+-- whatever permission mode the user's settings choose.
+local tutor_args = { '--chrome', '--permission-mode', 'default',
+                     '--settings', saves.hook_settings({ allow = { 'Edit(./tutorials/**)' } }),
+                     '--disallowedTools', 'NotebookEdit', 'Agent' }
 
 agents.setup({
     window = { orientation = 'vertical', width_ratio = 0.25, split_ratio = 0.50 },
@@ -303,18 +340,18 @@ agents.setup({
         -- its own agent, not a claude variant, so a review session and a working
         -- session stay alive side by side in the same repository
         {
-            name = 'review',
+            name = 'reviewer',
             cmd = 'claude',
             args = readonly_args,
-            models = claude_readonly_models(review_prompt .. ' ' .. observer_prompt),
+            models = claude_readonly_models(readonly_prompt .. ' ' .. reviewer_prompt),
         },
-        -- the same read-only claude with the mentor role on top; a separate agent
-        -- so the observer and the mentor never share a system prompt
+        -- the same read-only claude with the tutor role on top; a separate agent
+        -- so the reviewer and the tutor never share a system prompt
         {
-            name = 'mentor',
+            name = 'tutor',
             cmd = 'claude',
-            args = readonly_args,
-            models = claude_readonly_models(review_prompt .. ' ' .. mentor_prompt),
+            args = tutor_args,
+            models = claude_readonly_models(readonly_prompt .. ' ' .. tutor_prompt, true),
         },
         {
             name = 'opencode',
@@ -324,23 +361,23 @@ agents.setup({
             normal_keys = opencode_keys,
             models = opencode_models,
         },
-        -- opencode's observer and mentor, separate agents for the same reasons
-        -- as claude's review and mentor
+        -- opencode's reviewer and tutor, separate agents for the same reasons
+        -- as claude's reviewer and tutor
         {
-            name = 'oc-review',
+            name = 'oc-reviewer',
             cmd = 'opencode',
             args = { '--standalone' },
             env = opencode_env,
             normal_keys = opencode_keys,
-            models = opencode_readonly_models('observer'),
+            models = opencode_readonly_models('reviewer'),
         },
         {
-            name = 'oc-mentor',
+            name = 'oc-tutor',
             cmd = 'opencode',
             args = { '--standalone' },
             env = opencode_env,
             normal_keys = opencode_keys,
-            models = opencode_readonly_models('mentor'),
+            models = opencode_readonly_models('tutor'),
         },
         {
             name = 'cursor',
@@ -351,11 +388,11 @@ agents.setup({
 })
 
 -- Family-first keys: <leader>a<family><action>, with the same action letters in
--- every family: l launch, p picker, o observe, c continue. Modifier toggles (continue /
+-- every family: l launch, p picker, r review, t tutor, c continue. Modifier toggles (continue /
 -- verbose / yolo) are per family and only bound where the CLI supports them; they
 -- compose into the next launch. Continue and yolo switch off once a launch has used
--- them, verbose stays on. Observe and mentor work for claude and opencode, see
--- lua/agent-observer.lua.
+-- them, verbose stays on. Review and tutor work for claude and opencode, see
+-- lua/agent-saves.lua.
 local families = {
     claude = {
         mods = {
@@ -402,21 +439,22 @@ local function toggle_mod(family, name)
     end
 end
 
-local function observe_unsupported(family)
+local function review_unsupported(family)
     return function()
-        vim.notify(('agents: observe is not available for %s yet'):format(family),
+        vim.notify(('agents: review is not available for %s yet'):format(family),
             vim.log.levels.WARN)
     end
 end
 
--- review reads the claude family's toggles but never takes yolo. Its read-only
--- prompt only comes from its model list, so it always starts through the picker.
+-- reviewer and tutor read the claude family's toggles but never take yolo. Their
+-- read-only prompt only comes from their model list, so they always start through
+-- the picker.
 local launch_specs = {
     claude   = { family = 'claude', base = claude_default_args },
-    review   = { family = 'claude', skip = { yolo = true }, picker = true },
-    mentor   = { family = 'claude', skip = { yolo = true }, picker = true },
-    ['oc-review'] = { family = 'opencode', picker = true },
-    ['oc-mentor'] = { family = 'opencode', picker = true },
+    reviewer = { family = 'claude', skip = { yolo = true }, picker = true },
+    tutor    = { family = 'claude', skip = { yolo = true }, picker = true },
+    ['oc-reviewer'] = { family = 'opencode', picker = true },
+    ['oc-tutor']    = { family = 'opencode', picker = true },
     opencode = { family = 'opencode' },
     cursor   = { family = 'cursor' },
 }
@@ -478,11 +516,11 @@ local function background_opts(name)
     return opts
 end
 
--- Observing starts the agent if needed, in the background, after asking for the
--- goal that goes into its system prompt. An empty goal observes without one;
+-- Reviewing starts the agent if needed, in the background, after asking for the
+-- goal that goes into its system prompt. An empty goal reviews without one;
 -- <Esc> starts nothing.
-local function toggle_observe(name)
-    return function() observer.toggle(name, function()
+local function toggle_review(name)
+    return function() saves.toggle(name, function()
         vim.ui.input({ prompt = name .. ' goal: ' }, function(goal)
             if not goal then return end
             local opts = background_opts(name)
@@ -492,16 +530,22 @@ local function toggle_observe(name)
     end) end
 end
 
--- The mentor takes every save for as long as it runs, so there is nothing to
--- switch on: the key starts it focused, so the goal can be typed at once, then
--- shows or hides it.
-local function toggle_mentor(name)
+-- The tutor takes every save for as long as it runs, so there is nothing to
+-- switch on: the key asks for the goal, starts the tutor focused with the goal as
+-- its first message, then shows or hides it. An empty goal starts it without a
+-- first message; <Esc> starts nothing.
+local function toggle_tutor(name)
     return function()
         if agents.session(name, agents.project_root()) then
             agents.toggle(name)
-        else
-            agents.pick_model(name, launch_opts(name))
+            return
         end
+        vim.ui.input({ prompt = name .. ' goal: ' }, function(goal)
+            if not goal then return end
+            local opts = launch_opts(name)
+            opts.goal = goal
+            agents.pick_model(name, opts)
+        end)
     end
 end
 
@@ -514,26 +558,26 @@ local function start_from_pick(agent_name)
     end
 end
 
--- claude: opus / picker / mentor / observe + continue, verbose, yolo
+-- claude: opus / picker / tutor / review + continue, verbose, yolo
 map('<leader>acl', launch('claude'),                        'Agent: claude')
 map('<leader>acp', launch_picker('claude'),                 'Agent: claude model')
-map('<leader>acm', toggle_mentor('mentor'),                 'Agent: claude mentor (guides on save)')
-map('<leader>aco', toggle_observe('review'),                'Agent: claude observe (pair on save)')
+map('<leader>act', toggle_tutor('tutor'),                   'Agent: claude tutor (guides on save)')
+map('<leader>acr', toggle_review('reviewer'),               'Agent: claude reviewer (pair on save)')
 map('<leader>acc', toggle_mod('claude', 'continue'),        'Agent: claude continue')
 map('<leader>acv', toggle_mod('claude', 'verbose'),         'Agent: claude verbose')
 map('<leader>acy', toggle_mod('claude', 'yolo'),            'Agent: claude yolo')
 
--- opencode: bare / picker / mentor / observe + continue (no verbose, no yolo)
+-- opencode: bare / picker / tutor / review + continue (no verbose, no yolo)
 map('<leader>aol', launch('opencode'),                      'Agent: opencode')
 map('<leader>aop', launch_picker('opencode'),               'Agent: opencode model')
-map('<leader>aom', toggle_mentor('oc-mentor'),              'Agent: opencode mentor (guides on save)')
-map('<leader>aoo', toggle_observe('oc-review'),             'Agent: opencode observe (pair on save)')
+map('<leader>aot', toggle_tutor('oc-tutor'),                'Agent: opencode tutor (guides on save)')
+map('<leader>aor', toggle_review('oc-reviewer'),            'Agent: opencode reviewer (pair on save)')
 map('<leader>aoc', toggle_mod('opencode', 'continue'),      'Agent: opencode continue')
 
--- cursor: bare / picker / observe + continue, yolo (no verbose)
+-- cursor: bare / picker / review + continue, yolo (no verbose)
 map('<leader>aul', launch('cursor'),                        'Agent: cursor')
 map('<leader>aup', launch_picker('cursor'),                 'Agent: cursor model')
-map('<leader>auo', observe_unsupported('cursor'),           'Agent: cursor observe')
+map('<leader>aur', review_unsupported('cursor'),            'Agent: cursor reviewer')
 map('<leader>auc', toggle_mod('cursor', 'continue'),        'Agent: cursor continue')
 map('<leader>auy', toggle_mod('cursor', 'yolo'),            'Agent: cursor yolo')
 

@@ -1,9 +1,9 @@
 -- Save forwarding: each :w sends the diff of that save to a read-only agent
 -- session running in the same repository. Agents take one of two roles:
 --
---   observer  you know what you are doing and it watches for mistakes. Forwarding
+--   reviewer  you know what you are doing and it watches for mistakes. Forwarding
 --             is toggled per repository.
---   mentor    you do not know how yet and want to write it yourself. Forwarding is
+--   tutor     you do not know how yet and want to write it yourself. Forwarding is
 --             on for as long as the session lives.
 --
 -- Both roles are in the agent's system prompt (lua/plugins/agents.lua), because
@@ -29,11 +29,11 @@ local MAX_FILE_BYTES = 1024 * 1024
 local MAX_DIFF_LINES = 500
 
 local roles = {
-    observer = {
+    reviewer = {
         quiet = 'looks good',
     },
-    -- the mentor ends a reply with its verdict, so it decides only after checking
-    mentor = { always = true, verdict = 'last' },
+    -- the tutor ends a reply with its verdict, so it decides only after checking
+    tutor = { always = true, verdict = 'last' },
 }
 
 local function mode(role)
@@ -49,10 +49,10 @@ end
 
 -- agent name -> its role and per-root state
 local modes = {
-    review       = mode('observer'),
-    mentor       = mode('mentor'),
-    ['oc-review'] = mode('observer'),
-    ['oc-mentor'] = mode('mentor'),
+    reviewer        = mode('reviewer'),
+    tutor           = mode('tutor'),
+    ['oc-reviewer'] = mode('reviewer'),
+    ['oc-tutor']    = mode('tutor'),
 }
 
 local function active(m, root)
@@ -149,7 +149,8 @@ function M.on_state(name, root, event, message)
 end
 
 -- Reads vim.fn.stdpath('config'), so it is resolved when the agent table is built.
-function M.hook_settings()
+-- permissions, if given, go into the same settings, since claude takes one --settings.
+function M.hook_settings(permissions)
     local script = vim.fn.stdpath('config') .. '/scripts/agent-state.lua'
     local function hook(event, matcher)
         return { {
@@ -161,7 +162,7 @@ function M.hook_settings()
             } },
         } }
     end
-    return vim.json.encode({ hooks = {
+    return vim.json.encode({ permissions = permissions, hooks = {
         SessionStart     = {
             hook('start', 'startup|resume|clear')[1],
             hook('compact', 'compact')[1],
@@ -236,21 +237,21 @@ local function after_write(args)
     end
 end
 
--- Toggles an observer agent for this repository. start() launches it when it is
+-- Toggles a reviewer agent for this repository. start() launches it when it is
 -- not running here.
 function M.toggle(name, start)
     local m, root = modes[name], agents.project_root()
     if m.enabled[root] and agents.session(name, root) then
         m.enabled[root], m.pending[root], m.awaiting[root] = nil, nil, nil
-        vim.notify(('agents: %s observe off'):format(name), vim.log.levels.INFO)
+        vim.notify(('agents: %s review off'):format(name), vim.log.levels.INFO)
         return
     end
     m.enabled[root] = true
-    vim.notify(('agents: %s observe on'):format(name), vim.log.levels.INFO)
+    vim.notify(('agents: %s review on'):format(name), vim.log.levels.INFO)
     if not agents.session(name, root) then start() end
 end
 
-local group = vim.api.nvim_create_augroup('AgentObserver', { clear = true })
+local group = vim.api.nvim_create_augroup('AgentSaves', { clear = true })
 vim.api.nvim_create_autocmd('BufWritePre',  { group = group, callback = before_write })
 vim.api.nvim_create_autocmd('BufWritePost', { group = group, callback = after_write })
 vim.api.nvim_create_autocmd('TermLeave', {

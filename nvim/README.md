@@ -231,7 +231,7 @@ one is a new entry plus a `map(...)` line.
 
 Keys are family-first: `\a` → family (`c` claude, `o` opencode, `u` cursor) →
 action, with the same action letters in every family: `l` launch, `p` model picker,
-`o` observe, `c` continue. `\ac` / `\ao` / `\au` are which-key groups only. Modifier toggles
+`r` review, `t` tutor, `c` continue. `\ac` / `\ao` / `\au` are which-key groups only. Modifier toggles
 (continue / verbose / yolo) are per family and only exist where that CLI supports
 them; they compose into the next launch, including one started from `\ap`. Continue
 and yolo switch off once a launch has used them, while verbose stays on. A toggle
@@ -242,17 +242,17 @@ ignored and the toggle stays on. Notify reports on/off.
 | --- | --- |
 | `\acl` | claude on opus with its prompt, falling back to claude's default model without `opus.md` |
 | `\acp` | claude model picker |
-| `\acm` | claude mentor: guides you step by step on save (no edits; model picker), then show / hide |
-| `\aco` | claude observer: pair programming on save, on / off |
+| `\act` | claude tutor: asks for your goal, writes a plan to `tutorials/`, then guides you step by step on save (model picker), then show / hide |
+| `\acr` | claude reviewer: pair programming on save, on / off |
 | `\acc` / `\acv` / `\acy` | claude continue / verbose / yolo toggles |
 | `\aol` | opencode bare |
 | `\aop` | opencode model picker |
-| `\aom` | opencode mentor, as `\acm` |
-| `\aoo` | opencode observer, as `\aco` |
+| `\aot` | opencode tutor, as `\act` |
+| `\aor` | opencode reviewer, as `\acr` |
 | `\aoc` | opencode continue toggle |
 | `\aul` | cursor bare |
 | `\aup` | cursor model picker |
-| `\auo` | cursor observe, not available yet |
+| `\aur` | cursor reviewer, not available yet |
 | `\auc` / `\auy` | cursor continue / yolo toggles |
 | `\ap` | pick or focus a running agent |
 | `\ah` | hide (agent terminal buffer only) |
@@ -264,7 +264,7 @@ different flags and must never be offered each other's models. Claude lists
 `~/.config/models/claude/*.md` and launches
 `--model <name> --append-system-prompt-file <path>`. Every claude launch adds
 `--remote-control`, so those sessions can be followed from another device; the
-reviewer does not. The reviewer behind `\aco` is a
+reviewer does not. The reviewer behind `\acr` is a
 separate agent rather than a claude variant, so a review and a working session stay
 alive side by side in one repository. It adds
 `--disallowedTools Edit Write NotebookEdit Agent`, which also keeps it from
@@ -292,16 +292,16 @@ non-zero until `cursor-agent login` has run) and launches `--model <name>` with
 nothing else: cursor takes its instructions from `.cursor/rules` and `AGENTS.md`,
 so it has no prompt flag to pair with a model.
 
-`\aco` turns on pair programming on save for this repository
-(`lua/agent-observer.lua`). If the reviewer is not running, it asks for your goal,
+`\acr` turns on pair programming on save for this repository
+(`lua/agent-saves.lua`). If the reviewer is not running, it asks for your goal,
 then starts it in the background and leaves you in your buffer. The goal is
 appended to its system prompt, so no turn runs before your first save; an empty
-goal observes without one and `<Esc>` starts nothing. To change the goal, restart
+goal reviews without one and `<Esc>` starts nothing. To change the goal, restart
 the session. Nothing polls: a `:w` is sent at once and opens a 2-second window,
 and saves inside it go together as one message when it closes, so a burst of saves
 costs at most one message every 2 seconds. A save with no change sends nothing. The reviewer comments only, proposes edits as diff hunks and replies
 `looks good` when there is nothing to raise; if its window is hidden, anything else
-raises a notification. Its role is in its system prompt, as the mentor's is, so
+raises a notification. Its role is in its system prompt, as the tutor's is, so
 saves send only the diff. The message is typed into its terminal, and an Enter landing
 on a permission prompt could answer it, so claude hooks passed through `--settings`
 report its state via `scripts/agent-state.lua`, and saves are held while it is
@@ -309,32 +309,41 @@ working or while you are typing in its terminal. An unsent draft left in its pro
 is submitted together with the next message, because nvim cannot see it. A turn you
 interrupt ends without claude's Stop hook, so saves stay held until its idle
 notification arrives, about a minute later, or until your next prompt finishes.
-Cursor has no observer or mentor yet, so `\auo` only says so.
+Cursor has no reviewer or tutor yet, so `\aur` only says so.
 
-`\acm` starts the mentor, for when you do not know how to do something yet but
-want to write it yourself; the observer is for when you know how and want a second
-pair of eyes. The mentor is a separate `mentor` agent with the reviewer's flags and
-read-only rules plus a mentor prompt. You state your goal in its terminal and it
-replies with a numbered plan and only the first step, as a diff for you to type.
-Every save goes to it the same way as to the observer, for as long as the session
+`\act` starts the tutor, for when you do not know how to do something yet but
+want to write it yourself; the reviewer is for when you know how and want a second
+pair of eyes. The tutor is a separate `tutor` agent with the reviewer's read-only
+rules plus a tutor prompt. `\act` asks for your goal and sends it as the tutor's
+first message (`<Esc>` starts nothing, an empty goal starts it without one). It
+plans the goal as very small, detailed steps and writes the plan to
+`tutorials/<name>.md` in the repository, then replies with the plan and only the
+first step. Each step says why it is needed, what it changes and where, and how the
+new code works, with a diff for you to type. That file is the only one it may
+write: unlike the reviewer it keeps `Edit` and `Write`, runs with
+`--permission-mode default`, and its `--settings` allow `Edit(./tutorials/**)`, so
+the plan goes through and any other write asks you first. When the plan changes it
+updates the file.
+Every save goes to it the same way as to the reviewer, for as long as the session
 lives, with no toggle. It checks each save line by line against the current step before
 deciding, ends its reply with `Step N done` or `Step N: <what is wrong>`, stays on a
 step until it is right, then gives the next one, and says `Goal done` after the last.
 A save that comes before any goal makes it read what it needs, say what it guessed,
-and carry on mentoring toward that guess without waiting for you. With its window hidden, the
-last line of each reply, its verdict, raises a notification. `\acm` opens it focused and in insert
-mode, so you type your goal and its reply gives you step 1 before you write. Once it runs,
-`\acm` shows or hides it.
+and carry on tutoring toward that guess without waiting for you. With its window hidden, the
+last line of each reply, its verdict, raises a notification. `\act` opens it focused, so its
+reply gives you step 1 before you write. Once it runs, `\act` shows or hides it.
 
-`\aom` and `\aoo` are the same mentor and observer on opencode, as the agents
-`oc-mentor` and `oc-review`, through opencode's model picker. They set
+`\aot` and `\aor` are the same tutor and reviewer on opencode, as the agents
+`oc-tutor` and `oc-reviewer`, through opencode's model picker. They set
 `OPENCODE_CONFIG_CONTENT`, which opencode merges over the user's config for that
-launch only, to add two agents, `mentor` and `observer` (made the session's
+launch only, to add two agents, `tutor` and `reviewer` (made the session's
 `default_agent`), and the plugin
 `scripts/agent-state.ts`. So nothing is installed under `~/.config/opencode` and
 other opencode sessions never load them. The agents deny `edit`, which covers every
 file-writing tool, and `task`, ask before each `bash` command, and carry the same
-read-only and role prompts as claude's. With an ollama model the mentor also sets `think: true` on that model, which
+read-only and role prompts as claude's. The tutor instead allows `edit` under
+`tutorials/**` and asks for any other edit, since JSON keys carry no order and a
+`*` deny matched last would also block the plan. Its goal goes in as `--prompt`. With an ollama model the tutor also sets `think: true` on that model, which
 overrides a config that turns thinking off, such as `qwen3:8b` in
 `~/.config/opencode/opencode.jsonc`. Hosted models do not get it, because they reject
 an argument they do not know. An opencode agent's prompt replaces

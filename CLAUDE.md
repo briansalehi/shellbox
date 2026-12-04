@@ -81,7 +81,7 @@ up any new file in those directories automatically. A new `service` must ship a 
   opencode, …) as `jobstart(argv, { term = true })` terminals keyed by (agent, git root), so
   several run in parallel in one repo. Its agent table and keymaps live in
   `lua/plugins/agents.lua`, and it is documented under `## Agents` in `nvim/README.md`.
-  `lua/agent-observer.lua` sends each save's diff to the claude reviewer session, using hooks
+  `lua/agent-saves.lua` sends each save's diff to the claude reviewer session, using hooks
   that report claude's state through `scripts/agent-state.lua`.
 - **`skills/`** — Claude Code skills, one directory per skill, each holding a `SKILL.md` (with
   YAML frontmatter carrying `name` and `description`) plus whatever `scripts/` it needs. A new

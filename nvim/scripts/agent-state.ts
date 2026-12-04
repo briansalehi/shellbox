@@ -1,4 +1,4 @@
-// opencode plugin for the observer and the mentor: the opencode counterpart of
+// opencode plugin for the reviewer and the tutor: the opencode counterpart of
 // claude's hooks. lua/plugins/agents.lua loads it through OPENCODE_CONFIG_CONTENT
 // for those two agents only, so other opencode sessions never see it.
 //
