@@ -28,7 +28,7 @@ vim.api.nvim_create_autocmd('User', {
         end
     end,
 })
-map('<leader>gC', 'Neogit commit', 'Git: commit')
+map('<leader>gc', 'Neogit commit', 'Git: commit')
 map('<leader>gp', 'Neogit push',   'Git: push')
 map('<leader>gP', 'Neogit pull',   'Git: pull')
 
