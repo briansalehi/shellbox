@@ -233,8 +233,8 @@ Keys are family-first: `\a` â†’ family (`c` claude, `o` opencode, `u` cursor) â†
 action, with the same action letters in every family: `l` launch, `p` model picker,
 `r` review, `t` tutor, `c` continue. `\ac` / `\ao` / `\au` are which-key groups only. Modifier toggles
 (continue / verbose / yolo) are per family and only exist where that CLI supports
-them; they compose into the next launch, including one started from `\ap`. Continue
-and yolo switch off once a launch has used them, while verbose stays on. A toggle
+them; they compose into the next launch, including one started from `\ap`. Every
+toggle switches off once a launch has used it. A toggle
 that is on does not reach a running session: the launch key says the flags were
 ignored and the toggle stays on. Notify reports on/off.
 

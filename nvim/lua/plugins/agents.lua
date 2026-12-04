@@ -461,8 +461,8 @@ agents.setup({
 -- Family-first keys: <leader>a<family><action>, with the same action letters in
 -- every family: l launch, p picker, r review, t tutor, c continue. Modifier toggles (continue /
 -- verbose / yolo) are per family and only bound where the CLI supports them; they
--- compose into the next launch. Continue and yolo switch off once a launch has used
--- them, verbose stays on. Review and tutor work for claude and opencode, see
+-- compose into the next launch. Every toggle switches off once a launch has used
+-- it. Review and tutor work for claude and opencode, see
 -- lua/agent-saves.lua.
 local families = {
     claude = {
@@ -530,7 +530,7 @@ local launch_specs = {
     cursor   = { family = 'cursor' },
 }
 
-local one_shot = { 'continue', 'yolo' }
+local one_shot = { 'continue', 'verbose', 'yolo' }
 
 -- A skipped toggle was not used, so it stays on for the next launch that takes it.
 local function consume_mods(spec)
