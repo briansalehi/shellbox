@@ -28,11 +28,8 @@ local function claude_models()
     return out
 end
 
--- What <leader>acl launches. Without an opus.md, claude's own default model.
+-- What <leader>acl launches: claude's own default model from settings.json.
 local function claude_default_args()
-    for _, item in ipairs(claude_models()) do
-        if item.label == 'opus' then return item.args end
-    end
     return {}
 end
 

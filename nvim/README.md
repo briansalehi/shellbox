@@ -240,7 +240,7 @@ ignored and the toggle stays on. Notify reports on/off.
 
 | Keymap | Action |
 | --- | --- |
-| `\acl` | claude on opus with its prompt, falling back to claude's default model without `opus.md` |
+| `\acl` | claude on its default model from `settings.json` |
 | `\acp` | claude model picker |
 | `\act` | claude tutor: asks for your goal, writes a plan to `tutorials/`, then guides you step by step on save (model picker), then show / hide |
 | `\acr` | claude reviewer: pair programming on save, on / off |
