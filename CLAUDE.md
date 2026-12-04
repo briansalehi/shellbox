@@ -57,7 +57,7 @@ up any new file in those directories automatically. A new `service` must ship a 
   downloaders, `clip`, `zget`, `package-version-manager`).
 - **`services/` + `systemd/`** — self-contained "maintenance" scripts that **build a dev tool from
   source and keep it at the latest upstream release** (`clang`, `cmake`, `gcc`, `ninja`, `node`,
-  `doxygen`, `plantuml`). Each: reads `PREFIX_PATH` (default `~/.local`), clones/pulls into
+  `doxygen`, `plantuml`). Each: reads `PREFIX_PATH` (default `/usr/local`), clones/pulls into
   `$PREFIX_PATH/src`, checks out the newest matching tag, and bootstraps/builds/installs. They
   share a common idiom — ANSI color helpers (`error`/`notice`/`success`/`code`) and a
   `window_stream` function that renders a fixed-height scrolling progress pane. The `.service` is
@@ -82,7 +82,7 @@ up any new file in those directories automatically. A new `service` must ship a 
   several run in parallel in one repo. Its agent table and keymaps live in
   `lua/plugins/agents.lua`, and it is documented under `## Agents` in `nvim/README.md`.
   `lua/agent-saves.lua` sends each save's diff to the claude reviewer session, using hooks
-  that report claude's state through `scripts/agent-state.lua`.
+  that report claude's state through `nvim/scripts/agent-state.lua`.
 - **`skills/`** — Claude Code skills, one directory per skill, each holding a `SKILL.md` (with
   YAML frontmatter carrying `name` and `description`) plus whatever `scripts/` it needs. A new
   skill needs **no Makefile edit** — the wildcard picks up any new subdirectory. `SKILL.md` is a
