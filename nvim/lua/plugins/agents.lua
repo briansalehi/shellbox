@@ -549,9 +549,20 @@ local function toggle_tutor(name)
     end
 end
 
+-- The reviewer and the tutor start from <leader>ap the same way as from their
+-- keys, so they ask for the goal and the reviewer gets saves from the start.
+local role_starts = {
+    reviewer        = toggle_review('reviewer'),
+    ['oc-reviewer'] = toggle_review('oc-reviewer'),
+    tutor           = toggle_tutor('tutor'),
+    ['oc-tutor']    = toggle_tutor('oc-tutor'),
+}
+
 -- what <leader>ap runs for an agent that is not running yet
 local function start_from_pick(agent_name)
-    if launch_specs[agent_name].picker then
+    if role_starts[agent_name] then
+        role_starts[agent_name]()
+    elseif launch_specs[agent_name].picker then
         agents.pick_model(agent_name, launch_opts(agent_name))
     else
         agents.focus(agent_name, direct_opts(agent_name))

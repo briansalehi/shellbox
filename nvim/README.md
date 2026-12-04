@@ -271,7 +271,8 @@ alive side by side in one repository. It adds
 delegating an edit to a subagent, and a prompt forbidding writes through Bash and
 installing, deploying, or publishing targets. Building and testing stay allowed.
 It reuses the claude family's continue/verbose toggles but never takes yolo, and
-starting it from `\ap` goes through a model picker. The
+starting it from `\ap` asks for the goal and turns on save forwarding, as `\acr`
+does. For the tutor, `\ap` does what `\act` does. The
 prompt asks for proposals as fenced `diff` blocks with `---`/`+++` headers and
 `@@` hunk lines, so each one says where it lands. Because claude refuses `--append-system-prompt` together with
 `--append-system-prompt-file`, it inlines the picked model's prompt file and
