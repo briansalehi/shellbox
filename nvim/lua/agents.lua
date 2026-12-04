@@ -72,8 +72,8 @@ local function open_split(buf)
     local vertical = cfg.orientation == 'vertical'
     vim.cmd(cfg.position .. (vertical and ' vsplit' or ' split'))
     local win = vim.api.nvim_get_current_win()
-    if buf then vim.api.nvim_win_set_buf(win, buf) end
     size_window(win, vertical)
+    if buf then vim.api.nvim_win_set_buf(win, buf) end
     apply_window_options(win)
     return win
 end
