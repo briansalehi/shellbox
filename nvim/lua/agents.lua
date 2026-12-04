@@ -18,8 +18,8 @@ local defaults = {
                  split_ratio = 0.3, width_ratio = 0.3 },
     refresh  = { enable = true, interval = 1000, updatetime = 100, notify = true },
     git_root = true,
-    -- at the end of a turn, show the reply from your prompt down in normal mode,
-    -- for agents with a prompt_marker; toggled at runtime by toggle_pager()
+    -- at the end of a turn, show the final reply from its top in normal mode, for
+    -- agents with markers; toggled at runtime by toggle_pager()
     pager    = true,
 }
 
@@ -325,43 +325,53 @@ end
 
 --- pager ----------------------------------------------------------------------
 
--- The line that echoes your last prompt. The input box carries the same marker,
--- right under a rule, so a marker line under a rule is skipped.
-local function prompt_line(s)
+-- The top of the final reply: the last reply marker below the line that echoes
+-- your prompt, or that line when the turn wrote no reply. The input box carries the
+-- prompt marker too, right under a rule, so a marker line under a rule is skipped.
+-- Tool calls carry the reply marker as well, but they all come before the reply.
+local function reply_line(s)
+    local markers = s.agent.markers
     local lines = vim.api.nvim_buf_get_lines(s.buf, 0, -1, false)
+    local reply
     for i = #lines, 2, -1 do
-        if lines[i]:find(s.agent.prompt_marker) and not lines[i - 1]:find('^─') then
-            return i
+        if lines[i]:find(markers.prompt) and not lines[i - 1]:find('^─') then
+            return reply or i
         end
+        if not reply and lines[i]:find(markers.reply) then reply = i end
     end
     return nil
 end
 
 -- Only a window that follows the output is pinned: one you are typing in, or one
--- whose cursor is on the last line. A window you scrolled back in stays put.
+-- whose cursor is on the last line. A window you scrolled back in stays put, and
+-- so does one that already shows the top of the reply.
 local function pin(s)
     if not alive(s) then return end
-    local line = prompt_line(s)
+    local line = reply_line(s)
     if not line then return end
     local last = vim.api.nvim_buf_line_count(s.buf)
     local cur = vim.api.nvim_get_current_win()
     for _, win in ipairs(vim.fn.win_findbuf(s.buf)) do
         local typing = win == cur and vim.fn.mode() == 't'
+        local fits = last - line < vim.api.nvim_win_get_height(win)
         local function show()
             if not vim.api.nvim_win_is_valid(win) then return end
             vim.api.nvim_win_call(win, function()
                 vim.fn.winrestview({ topline = line, lnum = line, col = 0 })
             end)
         end
-        if typing then
-            -- terminal mode keeps the cursor on the terminal's own, so the view
-            -- can only move once stopinsert has taken effect
-            vim.api.nvim_create_autocmd('ModeChanged', {
-                pattern = 't:*', once = true, callback = vim.schedule_wrap(show),
-            })
-            vim.cmd('stopinsert')
-        elseif vim.api.nvim_win_get_cursor(win)[1] == last then
-            show()
+        local following = typing or vim.api.nvim_win_get_cursor(win)[1] == last
+        if following and not fits then
+            if typing then
+                -- terminal mode keeps the cursor on the terminal's own, so the
+                -- view can only move once stopinsert has taken effect
+                vim.api.nvim_create_autocmd('ModeChanged', {
+                    pattern = 't:*', once = true, callback = vim.schedule_wrap(show),
+                })
+                vim.cmd('stopinsert')
+            else
+                show()
+            end
         end
     end
 end
@@ -508,7 +518,7 @@ end
 -- Called by lua/agent-saves.lua when claude's Stop hook says a turn ended.
 function M.turn_ended(name, root)
     local s = M.session(name, root)
-    if not (M.config.pager and s and s.agent.prompt_marker) then return end
+    if not (M.config.pager and s and s.agent.markers) then return end
     vim.defer_fn(function() pin(s) end, PIN_DELAY_MS)
 end
 

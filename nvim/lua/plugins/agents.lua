@@ -391,14 +391,15 @@ local tutor_args = { '--chrome', '--permission-mode', 'default',
                      '--settings', saves.hook_settings({ allow = { 'Edit(./tutorials/**)' } }),
                      '--disallowedTools', 'NotebookEdit', 'Agent' }
 
--- claude echoes each prompt you send on a line starting with this, which is where
--- the pager puts the top of the window. opencode is full-screen and keeps no
--- scrollback in the buffer, so it has no marker.
-local claude_prompt_marker = '^❯ '
+-- claude echoes each prompt you send on a line starting with ❯ and starts each
+-- reply and tool call with ●. The pager puts the last ● after your prompt, the top
+-- of the final reply, at the top of the window. opencode is full-screen and keeps
+-- no scrollback in the buffer, so it has no markers.
+local claude_markers = { prompt = '^❯ ', reply = '^● ' }
 
 agents.setup({
     window = { orientation = 'vertical', width_ratio = 0.25, split_ratio = 0.50 },
-    pager  = false,
+    pager  = true,
     agents = {
         {
             name = 'claude',
@@ -406,7 +407,7 @@ agents.setup({
             -- the hooks tell lua/agents.lua when a turn ends, for the pager
             args = { '--chrome', '--remote-control', '--settings', saves.hook_settings() },
             models = claude_models,
-            prompt_marker = claude_prompt_marker,
+            markers = claude_markers,
         },
         -- its own agent, not a claude variant, so a review session and a working
         -- session stay alive side by side in the same repository
@@ -415,7 +416,7 @@ agents.setup({
             cmd = 'claude',
             args = readonly_args,
             models = claude_readonly_models(readonly_prompt .. '\n\n' .. reviewer_prompt),
-            prompt_marker = claude_prompt_marker,
+            markers = claude_markers,
         },
         -- the same read-only claude with the tutor role on top; a separate agent
         -- so the reviewer and the tutor never share a system prompt
@@ -424,7 +425,7 @@ agents.setup({
             cmd = 'claude',
             args = tutor_args,
             models = claude_readonly_models(readonly_prompt .. '\n\n' .. tutor_prompt, true),
-            prompt_marker = claude_prompt_marker,
+            markers = claude_markers,
         },
         {
             name = 'opencode',
