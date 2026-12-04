@@ -4,26 +4,43 @@ local agents = require('agents')
 local saves = require('agent-saves')
 local map = require('plugins.util').fn_map
 
+-- claude has no command that lists its models, so the picker offers its aliases,
+-- each of which resolves to the latest model of that family.
+local claude_aliases = { 'fable', 'opus', 'sonnet', 'haiku' }
+
 -- Each ~/.config/models/claude/<model>.md holds the prompt to append when running
--- <model>. The flag must be --append-system-prompt-file: --append-system-prompt
--- takes the prompt text itself, so handing it a path appends the path as a literal
--- string. No shellescape: jobstart gets an argv list, not a shell.
+-- <model>. A model without a file runs with no extra prompt, and a file named
+-- after a model not in the alias list adds that model to the picker. The flag
+-- must be --append-system-prompt-file: --append-system-prompt takes the prompt
+-- text itself, so handing it a path appends the path as a literal string. No
+-- shellescape: jobstart gets an argv list, not a shell.
 local function claude_prompts()
-    local out = {}
+    local files = {}
     for _, file in ipairs(vim.fn.glob(vim.fn.expand('~/.config/models/claude') .. '/*.md',
         true, true)) do
-        table.insert(out, { model = vim.fn.fnamemodify(file, ':t:r'), file = file })
+        files[vim.fn.fnamemodify(file, ':t:r')] = file
+    end
+    local out, seen = {}, {}
+    for _, model in ipairs(claude_aliases) do
+        table.insert(out, { model = model, file = files[model] })
+        seen[model] = true
+    end
+    for model, file in pairs(files) do
+        if not seen[model] then table.insert(out, { model = model, file = file }) end
     end
     return out
+end
+
+local function claude_label(p)
+    return p.file and (p.model .. '  [prompt]') or p.model
 end
 
 local function claude_models()
     local out = {}
     for _, p in ipairs(claude_prompts()) do
-        table.insert(out, {
-            label = p.model,
-            args  = { '--model', p.model, '--append-system-prompt-file', p.file },
-        })
+        local args = { '--model', p.model }
+        if p.file then vim.list_extend(args, { '--append-system-prompt-file', p.file }) end
+        table.insert(out, { label = claude_label(p), args = args })
     end
     return out
 end
@@ -164,12 +181,14 @@ local function claude_readonly_models(rules, goal_first)
     return function(goal)
         local out = {}
         for _, p in ipairs(claude_prompts()) do
-            local prompt = table.concat(vim.fn.readfile(p.file), '\n') .. '\n\n'
-                .. (goal_first and rules or with_goal(rules, goal))
+            local prompt = goal_first and rules or with_goal(rules, goal)
+            if p.file then
+                prompt = table.concat(vim.fn.readfile(p.file), '\n') .. '\n\n' .. prompt
+            end
             local args = { '--model', p.model, '--append-system-prompt', prompt }
             local message = goal_first and goal_message(goal)
             if message then table.insert(args, message) end
-            table.insert(out, { label = p.model, args = args })
+            table.insert(out, { label = claude_label(p), args = args })
         end
         return out
     end

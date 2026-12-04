@@ -271,9 +271,11 @@ streams and leave stale copies in the scrollback. Opencode keeps no scrollback i
 the buffer, so it has no pager.
 
 Model pickers are per-agent, because each agent takes a system prompt through
-different flags and must never be offered each other's models. Claude lists
-`~/.config/models/claude/*.md` and launches
-`--model <name> --append-system-prompt-file <path>`. Every claude launch adds
+different flags and must never be offered each other's models. Claude lists its
+aliases (`fable`, `opus`, `sonnet`, `haiku`) and launches `--model <name>`. A model
+with a `~/.config/models/claude/<name>.md` file is marked `[prompt]` and also gets
+`--append-system-prompt-file <path>`, and a file named after any other model adds
+that model to the list. Every claude launch adds
 `--remote-control`, so those sessions can be followed from another device; the
 reviewer does not. The reviewer behind `\acr` is a
 separate agent rather than a claude variant, so a review and a working session stay
@@ -286,7 +288,7 @@ starting it from `\ap` asks for the goal and turns on save forwarding, as `\acr`
 does. For the tutor, `\ap` does what `\act` does. The
 prompt asks for proposals as fenced `diff` blocks with `---`/`+++` headers and
 `@@` hunk lines, so each one says where it lands. Because claude refuses `--append-system-prompt` together with
-`--append-system-prompt-file`, it inlines the picked model's prompt file and
+`--append-system-prompt-file`, it inlines the picked model's prompt file, if it has one, and
 appends the review rules to that text. Opencode lists what
 `opencode models` reports (read once per session, it takes about a second). The
 opencode TUI ignores `--model` and `--agent`, so the picked model goes in as
