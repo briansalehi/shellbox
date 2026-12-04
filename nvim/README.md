@@ -256,8 +256,19 @@ ignored and the toggle stays on. Notify reports on/off.
 | `\auc` / `\auy` | cursor continue / yolo toggles |
 | `\ap` | pick or focus a running agent |
 | `\ah` | hide (agent terminal buffer only) |
+| `\as` | pager on / off: show each reply from its prompt down, in normal mode |
 | `<M-r>` | redraw the terminal (`<C-l>` is not free: `<C-h/j/k/l>` leave the window) |
 | `<M-h/j/k/l>` | leave the terminal like `<C-h/j/k/l>`, but the agent window keeps scrolling with new output |
+
+The pager (`\as`, off by default, or `pager = true` in `agents.setup`) keeps a
+long reply readable in a narrow window. When a claude, reviewer or tutor turn ends,
+claude's `Stop` hook reports it through `scripts/agent-state.lua`, and each window
+of that agent that is following the output switches to normal mode with the line
+echoing your prompt (`❯ ...`) at its top. A window you scrolled back in stays
+where it is. Scroll the reply as usual and press `i` to type again. The view moves
+only at the end of a turn, because claude can redraw its whole screen while it
+streams and leave stale copies in the scrollback. Opencode keeps no scrollback in
+the buffer, so it has no pager.
 
 Model pickers are per-agent, because each agent takes a system prompt through
 different flags and must never be offered each other's models. Claude lists

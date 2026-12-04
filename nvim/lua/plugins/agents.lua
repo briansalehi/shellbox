@@ -375,14 +375,22 @@ local tutor_args = { '--chrome', '--permission-mode', 'default',
                      '--settings', saves.hook_settings({ allow = { 'Edit(./tutorials/**)' } }),
                      '--disallowedTools', 'NotebookEdit', 'Agent' }
 
+-- claude echoes each prompt you send on a line starting with this, which is where
+-- the pager puts the top of the window. opencode is full-screen and keeps no
+-- scrollback in the buffer, so it has no marker.
+local claude_prompt_marker = '^❯ '
+
 agents.setup({
     window = { orientation = 'vertical', width_ratio = 0.25, split_ratio = 0.50 },
+    pager  = false,
     agents = {
         {
             name = 'claude',
             cmd = 'claude',
-            args = { '--chrome', '--remote-control' },
+            -- the hooks tell lua/agents.lua when a turn ends, for the pager
+            args = { '--chrome', '--remote-control', '--settings', saves.hook_settings() },
             models = claude_models,
+            prompt_marker = claude_prompt_marker,
         },
         -- its own agent, not a claude variant, so a review session and a working
         -- session stay alive side by side in the same repository
@@ -391,6 +399,7 @@ agents.setup({
             cmd = 'claude',
             args = readonly_args,
             models = claude_readonly_models(readonly_prompt .. '\n\n' .. reviewer_prompt),
+            prompt_marker = claude_prompt_marker,
         },
         -- the same read-only claude with the tutor role on top; a separate agent
         -- so the reviewer and the tutor never share a system prompt
@@ -399,6 +408,7 @@ agents.setup({
             cmd = 'claude',
             args = tutor_args,
             models = claude_readonly_models(readonly_prompt .. '\n\n' .. tutor_prompt, true),
+            prompt_marker = claude_prompt_marker,
         },
         {
             name = 'opencode',
@@ -638,6 +648,7 @@ map('<leader>auy', toggle_mod('cursor', 'yolo'),            'Agent: cursor yolo'
 
 map('<leader>ap', function() agents.pick({ launch = start_from_pick }) end,
     'Agent: pick or focus')
+map('<leader>as', agents.toggle_pager,                      'Agent: pager on / off')
 
 -- <C-l> is not free: <C-h/j/k/l> leave the terminal window, so redraw lives on <M-r>
 vim.keymap.set({ 'n', 't' }, '<M-r>', function()

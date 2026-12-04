@@ -135,6 +135,7 @@ end
 -- Called over RPC by scripts/agent-state.lua. event is 'start', 'idle', 'busy',
 -- 'stop' or 'compact'; only 'stop' ends a turn and carries the reply.
 function M.on_state(name, root, event, message)
+    if event == 'stop' then agents.turn_ended(name, root) end
     local m = modes[name]
     if not m then return end
     -- a compaction can happen in the middle of a turn, so it says nothing about state
