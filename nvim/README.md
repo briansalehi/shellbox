@@ -279,9 +279,8 @@ prompt asks for proposals as fenced `diff` blocks with `---`/`+++` headers and
 appends the review rules to that text. Opencode lists what
 `opencode models` reports (read once per session, it takes about a second). The
 opencode TUI ignores `--model` and `--agent`, so the picked model goes in as
-`model` in `OPENCODE_CONFIG_CONTENT`. Only a server started with that variable
-reads it, so every opencode agent here runs its own server with `--standalone`
-instead of the shared background service. Opencode has no prompt-file flag, so a
+`model` in `OPENCODE_CONFIG_CONTENT`, which the TUI's own server reads at
+start. Opencode has no prompt-file flag, so a
 prompt reaches it only as an agent definition in `~/.config/opencode/agent/*.md`
 whose frontmatter `model:` names that model. Such a model is shown as
 `ollama/qwen3:8b  [name]` and launched with `default_agent` set to `<name>` as well.

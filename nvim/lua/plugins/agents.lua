@@ -224,9 +224,7 @@ end
 
 -- The opencode TUI takes no --model or --agent and ignores both without an error
 -- (only `run` and `mini` accept them). The model and agent go in through
--- OPENCODE_CONFIG_CONTENT instead, and that is read only by a server started
--- with this environment: the shared background service was started without it,
--- so every opencode agent runs its own server with --standalone.
+-- OPENCODE_CONFIG_CONTENT instead, which the TUI's own server reads at start.
 local function opencode_launch(label, config, args)
     return {
         label = label,
@@ -405,7 +403,6 @@ agents.setup({
         {
             name = 'opencode',
             cmd = 'opencode',
-            args = { '--standalone' },
             env = opencode_env,
             normal_keys = opencode_keys,
             models = opencode_models,
@@ -415,7 +412,6 @@ agents.setup({
         {
             name = 'oc-reviewer',
             cmd = 'opencode',
-            args = { '--standalone' },
             env = opencode_env,
             normal_keys = opencode_keys,
             models = opencode_readonly_models('reviewer'),
@@ -423,7 +419,6 @@ agents.setup({
         {
             name = 'oc-tutor',
             cmd = 'opencode',
-            args = { '--standalone' },
             env = opencode_env,
             normal_keys = opencode_keys,
             models = opencode_readonly_models('tutor'),
