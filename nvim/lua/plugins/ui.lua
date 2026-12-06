@@ -95,7 +95,7 @@ require('lualine').setup({
 
 -- which-key: group labels
 local wk = require('which-key')
-wk.setup({ delay = 1000 })
+wk.setup({ delay = 300 })
 wk.add({
     { '<leader>f', group = 'find' },
     { '<leader>e', group = 'oil' },
@@ -116,4 +116,5 @@ wk.add({
     { '<leader>q', group = 'quickfix' },
     { '<leader>v', group = 'valgrind' },
     { '<leader>vm', group = 'memcheck' },
+    { '<leader>M', group = 'math (scratchmath)', mode = { 'n', 'x' } },
 })

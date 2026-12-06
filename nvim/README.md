@@ -60,7 +60,7 @@ run at startup. If you never see that warning, the sorter is already built.
 
 ## Plugins
 
-46 plugins managed by Neovim's built-in `vim.pack` (the list lives in `lua/plugins/init.lua`;
+47 plugins managed by Neovim's built-in `vim.pack` (the list lives in `lua/plugins/init.lua`;
 each plugin's setup lives in the matching module under `lua/plugins/`).
 
 Two HTML pages in `docs/` cover the same ground in more detail: `docs/plugins.html` is
@@ -83,7 +83,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `cyberdream.nvim` | Active colorscheme. No config |
 | `neovim-ayu`, `vim-moonfly-colors` | Alternative colorschemes. ayu keeps its `setup()` overrides (`LineNr`, `WinSeparator`) for when it is selected. moonfly has no config |
 | `lualine.nvim` | Statusline: mode, branch, diff, diagnostics, path, encoding, position |
-| `which-key.nvim` | Popup after 1s showing leader groups (`\f` find, `\m` cmake, `\d` debug, `\g` git, …) |
+| `which-key.nvim` | Popup after 0.3s showing leader groups (`\f` find, `\m` cmake, `\d` debug, `\g` git, …) |
 
 ### Finding and moving around
 
@@ -111,6 +111,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `nvim-treesitter-context` | Pins the enclosing function/loop to the top of the window while scrolling. Capped at 3 lines, off in windows under 20 rows. `[c` jumps to the context line (falls through to the builtin in diff mode) |
 | `conform.nvim` | Formatting via uncrustify for C/C++, `\uf` |
 | `vim-maximizer` | Zoom one split to full screen, `<F3>`. No config |
+| `scratchmath` | Typeset LaTeX preview (MathJax via a Node process) in a split next to a small input pane. `\Mo` toggles the empty panes, `\M{motion}` renders a motion (`\Map`, `\Miw`), `\MM` the current line, `\M` in visual mode the selection. `:ScratchMath [open\|close\|toggle]`. Needs `npm install` in the plugin directory (a `PackChanged` hook in `plugins/scratchmath.lua` runs it) and, in tmux, `allow-passthrough` |
 | `bullets.vim`, `vim-livedown` | Markdown list auto-numbering, live browser preview. No config |
 
 ### C/C++ workflow

@@ -21,7 +21,10 @@
 -- 'vim-commentary' -- nvim ships gc/gcc natively since 0.10
 -- 'vim-airline' -- replaced by lualine
 
+require('plugins.scratchmath')
+
 vim.pack.add({
+    'https://github.com/briansalehi/scratchmath',
     'https://github.com/scottmckendry/cyberdream.nvim',
     'https://github.com/bluz71/vim-moonfly-colors',
     'https://github.com/Shatur/neovim-ayu',

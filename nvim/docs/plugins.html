@@ -279,7 +279,7 @@
   <header class="mast">
     <div class="eyebrow">shellbox / nvim</div>
     <h1>Plugin Reference</h1>
-    <p class="lede">46 plugins under Neovim's builtin <code>vim.pack</code>, what each one is for, and every key it owns. The list lives in <code>lua/plugins/init.lua</code>; each plugin's setup lives in the matching module under <code>lua/plugins/</code>.</p>
+    <p class="lede">47 plugins under Neovim's builtin <code>vim.pack</code>, what each one is for, and every key it owns. The list lives in <code>lua/plugins/init.lua</code>; each plugin's setup lives in the matching module under <code>lua/plugins/</code>.</p>
     <nav class="nav">
       <a href="./changelog.html">&larr; Changelog</a>
       <span>leader is \</span>
@@ -288,7 +288,7 @@
 
   <section>
     <h2>Leader groups</h2>
-    <p class="note">which-key shows these after a one second pause on <code>\</code>.</p>
+    <p class="note">which-key shows these after a 0.3 second pause on <code>\</code>.</p>
     <div class="groups">
       <div class="grp"><b>\f</b><span>find</span></div>
       <div class="grp"><b>\e</b><span>oil</span></div>
@@ -309,6 +309,7 @@
       <div class="grp"><b>\q</b><span>quickfix</span></div>
       <div class="grp"><b>\v</b><span>valgrind</span></div>
       <div class="grp"><b>\vm</b><span>memcheck</span></div>
+      <div class="grp"><b>\M</b><span>math (scratchmath)</span></div>
     </div>
   </section>
 
@@ -648,6 +649,18 @@
     </div>
 
     <div class="plug">
+      <div class="plug-head"><span class="plug-name">scratchmath</span><span class="plug-tag">plugins/scratchmath.lua</span></div>
+      <p class="why">Type LaTeX in a small pane and see it typeset next to it as you type, or preview math selected in any buffer. MathJax renders through a Node process, shown as a kitty-protocol image or as braille characters via chafa. vim.pack has no build step, so a <code>PackChanged</code> hook runs <code>npm install</code> on install and update. Inside tmux it needs <code>allow-passthrough</code> and <code>focus-events</code>, both set in <code>tmux.conf</code>.</p>
+      <dl class="keys">
+        <dt>\Mo</dt><dd>Toggle the empty panes, then type in insert mode</dd>
+        <dt>\M{motion}</dt><dd>Render the text a motion covers (<code>\Map</code>, <code>\Miw</code>, <code>\Mi(</code>)</dd>
+        <dt>\MM</dt><dd>Render the current line</dd>
+        <dt>\M (visual)</dt><dd>Render the selection</dd>
+        <dt>:ScratchMath</dt><dd>Toggle; also <code>open</code>, <code>close</code>, or a <code>:'&lt;,'&gt;</code> range</dd>
+      </dl>
+    </div>
+
+    <div class="plug">
       <div class="plug-head"><span class="plug-name">gc</span> <span class="plug-name">gcc</span><span class="plug-tag">builtin since 0.10</span></div>
       <p class="why">Commenting is not a plugin here. vim-commentary was dropped because Neovim ships the same operator, commentstring-aware.</p>
     </div>
@@ -711,7 +724,7 @@
 
     <div class="plug">
       <div class="plug-head"><span class="plug-name">which-key.nvim</span><span class="plug-tag">plugins/ui.lua</span></div>
-      <p class="why">Popup after one second showing the leader groups listed at the top of this page.</p>
+      <p class="why">Popup after 0.3 seconds showing the leader groups listed at the top of this page.</p>
     </div>
   </section>
 
@@ -804,7 +817,7 @@
     </div>
   </section>
 
-  <footer>shellbox/nvim &middot; 46 plugins &middot; vim.pack &middot; nvim 0.13.0-dev</footer>
+  <footer>shellbox/nvim &middot; 47 plugins &middot; vim.pack &middot; nvim 0.13.0-dev</footer>
 
 </div>
 </body>
