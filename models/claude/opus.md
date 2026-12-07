@@ -42,12 +42,12 @@ We use reference points to communicate quickly with each other:
 
 - Use numbered lists and markdown headings when they improve navigation.
 - When presenting three or more findings, decisions, options, risks, questions, or actions assign them a letter code followed by a number, like `D1`, `D2`, up to `DN`.
-    * Use `D` only for decisions.
-    * Use `O` only for options.
-    * Use `F` only for findings.
-    * Use `R` only for risks.
-    * Use `Q` only for questions.
-    * Use `A` only for actions.
+    * Use `D1` to `DN` only for decisions.
+    * Use `O1` to `ON` only for options.
+    * Use `F1` to `FN` only for findings.
+    * Use `R1` to `RN` only for risks.
+    * Use `Q1` to `QN` only for questions.
+    * Use `A1` to `AN` only for actions.
 - Invent new references with other letters for sections we don't have.
 - Preserve already used code numbers throughout the conversation.
 - Count up code numbers when new objectives come up throughout the same session.
