@@ -199,20 +199,21 @@ local function setup_buffer_keymaps(s)
     end
 end
 
-local function build_argv(agent, extra)
-    local argv = { agent.cmd }
+local function build_argv(agent, extra, cmd)
+    local argv = { cmd or agent.cmd }
     vim.list_extend(argv, agent.args or {})
     vim.list_extend(argv, extra or {})
     return argv
 end
 
-local function spawn(agent, root, extra, env)
-    if vim.fn.executable(agent.cmd) ~= 1 then
-        vim.notify(("agents: '%s' is not in PATH"):format(agent.cmd), vim.log.levels.ERROR)
+local function spawn(agent, root, extra, env, cmd)
+    cmd = cmd or agent.cmd
+    if vim.fn.executable(cmd) ~= 1 then
+        vim.notify(("agents: '%s' is not in PATH"):format(cmd), vim.log.levels.ERROR)
         return nil
     end
 
-    local argv = build_argv(agent, extra)
+    local argv = build_argv(agent, extra, cmd)
     local name = buffer_name(agent, root)
     local buf  = vim.api.nvim_create_buf(false, false)
     local win  = open_split(buf)   -- must be current: term attaches to the current buffer
@@ -231,7 +232,7 @@ local function spawn(agent, root, extra, env)
     if job <= 0 then
         pcall(vim.api.nvim_win_close, win, true)
         pcall(vim.api.nvim_buf_delete, buf, { force = true })
-        vim.notify(("agents: failed to start '%s'"):format(agent.cmd), vim.log.levels.ERROR)
+        vim.notify(("agents: failed to start '%s'"):format(cmd), vim.log.levels.ERROR)
         return nil
     end
 
@@ -301,7 +302,7 @@ local function launch(agent, opts)
     local s    = sessions[key]
 
     if alive(s) then
-        local want = build_argv(agent, resolve_args(agent, opts))
+        local want = build_argv(agent, resolve_args(agent, opts), opts.cmd)
         if not vim.deep_equal(want, s.argv) then
             vim.notify(('agents: %s already running in %s (flags ignored)')
                 :format(agent.name, vim.fn.fnamemodify(root, ':t')), vim.log.levels.INFO)
@@ -310,7 +311,7 @@ local function launch(agent, opts)
     end
 
     sessions[key] = nil
-    local spawned = spawn(agent, root, resolve_args(agent, opts), opts.env)
+    local spawned = spawn(agent, root, resolve_args(agent, opts), opts.env, opts.cmd)
     if spawned and opts.on_spawn then opts.on_spawn() end
     return spawned
 end
@@ -503,8 +504,9 @@ function M.pick_model(name, opts)
         local args = {}
         vim.list_extend(args, opts.args or {})
         vim.list_extend(args, item.args or {})
-        -- a model can also carry env of its own, over the agent's
-        M.focus(agent.name, { variant = opts.variant, args = args, env = item.env,
+        -- a model can also carry env of its own, over the agent's, and a command
+        -- that replaces the agent's
+        M.focus(agent.name, { variant = opts.variant, args = args, env = item.env, cmd = item.cmd,
             on_spawn = opts.on_spawn })
     end
 

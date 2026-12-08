@@ -308,6 +308,20 @@ non-zero until `cursor-agent login` has run) and launches `--model <name>` with
 nothing else: cursor takes its instructions from `.cursor/rules` and `AGENTS.md`,
 so it has no prompt flag to pair with a model.
 
+The opencode picker also lists what `uxg-work models` reports, marked `[uxg-work]`.
+`uxg-work` is the company's build of opencode, from the `uxg-work-cli` package, and
+its Microsoft sign-in works only inside it, so picking such a model starts
+`uxg-work` in place of `opencode`. It is still the `opencode` session of that
+repository. Signed out, the list is empty.
+
+The tutor and reviewer pickers list these models too. There `uxg-work` runs with
+`--standalone`, because its background service never sees the environment of a
+launch, and takes the roles through `UXG_WORK_CONFIG_CONTENT`. It reports its state
+through the plugin package `scripts/uxg-agent-state`, since its plugin API differs
+from opencode's. Both roles also deny `execute`, the tool that reaches the MCP
+servers it ships (GitLab, Atlassian, browser, desktop control). Its private server
+can take a while to start.
+
 `\acr` turns on pair programming on save for this repository
 (`lua/agent-saves.lua`). If the reviewer is not running, it asks for your goal,
 then starts it in the background and leaves you in your buffer. The goal is

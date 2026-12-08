@@ -1,0 +1,5 @@
+{
+    "name": "uxg-agent-state",
+    "type": "module",
+    "exports": { "./server": "./server.ts" }
+}

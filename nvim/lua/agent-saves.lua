@@ -15,8 +15,8 @@
 --
 -- The message is typed into the agent's terminal, so it must not arrive while
 -- the agent is working: an Enter landing on a permission prompt could answer it.
--- Claude's hooks and opencode's plugin (scripts/agent-state.ts) report its state
--- through scripts/agent-state.lua, and anything saved in the meantime is held and
+-- Claude's hooks, opencode's plugin (scripts/agent-state.ts) and uxg-work's
+-- (scripts/uxg-agent-state) report its state through scripts/agent-state.lua, and anything saved in the meantime is held and
 -- sent together once the agent is idle.
 
 local agents = require('agents')

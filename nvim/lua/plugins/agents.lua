@@ -238,6 +238,38 @@ local function opencode_model_names()
     return model_cache
 end
 
+-- uxg-work is the company's opencode build. Its Microsoft sign-in works only
+-- inside it, so its models join opencode's picker and launch that command instead.
+local uxg_cache = nil
+
+local function uxg_model_names()
+    if not uxg_cache then
+        if vim.fn.executable('uxg-work') ~= 1 then return {} end
+        local lines = vim.fn.systemlist({ 'uxg-work', 'models' })
+        if vim.v.shell_error ~= 0 then
+            vim.notify('agents: `uxg-work models` failed', vim.log.levels.ERROR)
+            return {}
+        end
+        local found = {}
+        for _, line in ipairs(lines) do
+            local model = vim.trim(line)
+            if model:match('^[%w%-]+/%S+$') then table.insert(found, model) end
+        end
+        -- signed out it lists nothing, which is not cached
+        if #found == 0 then return {} end
+        uxg_cache = found
+    end
+    return uxg_cache
+end
+
+local function uxg_models()
+    local out = {}
+    for _, model in ipairs(uxg_model_names()) do
+        table.insert(out, { label = model .. '  [uxg-work]', cmd = 'uxg-work' })
+    end
+    return out
+end
+
 -- The opencode TUI takes no --model or --agent and ignores both without an error
 -- (only `run` and `mini` accept them). The model and agent go in through
 -- OPENCODE_CONFIG_CONTENT instead, which the TUI's own server reads at start.
@@ -258,6 +290,7 @@ local function opencode_models()
             prompt and ('%s  [%s]'):format(model, prompt) or model,
             { model = model, default_agent = prompt }))
     end
+    vim.list_extend(out, uxg_models())
     return out
 end
 
@@ -292,25 +325,50 @@ local opencode_readonly = {
 -- tutor turns thinking on, even where the model's config turns it off. It is set
 -- on that one model rather than on the agent, because agent options reach every
 -- provider and a hosted one rejects a `think` argument it does not know.
+local function readonly_config(role, model, goal)
+    local config = vim.tbl_extend('force', vim.deepcopy(opencode_readonly),
+        { model = model, default_agent = role })
+    -- the tutor gets its goal as the first message, the reviewer in its prompt
+    local args
+    if role == 'tutor' then
+        local message = goal_message(goal)
+        args = message and { '--prompt', message }
+    else
+        config.agent[role].prompt = with_goal(config.agent[role].prompt, goal)
+    end
+    return config, args
+end
+
+-- uxg-work differs in three ways. Its background service never sees the env of a
+-- launch, so the roles need a private server (--standalone). Its plugins use
+-- another API. And it ships MCP servers that write to GitLab, drive a browser and
+-- control the desktop, all reached through its execute tool, which is denied.
+local function uxg_readonly_launch(role, model, goal)
+    local config, args = readonly_config(role, model, goal)
+    config.plugin = nil
+    config.plugins = { { package = vim.fn.stdpath('config') .. '/scripts/uxg-agent-state' } }
+    config.agent[role].permission.execute = 'deny'
+    return {
+        label = model .. '  [uxg-work]',
+        cmd   = 'uxg-work',
+        args  = vim.list_extend({ '--standalone' }, args or {}),
+        env   = { UXG_WORK_CONFIG_CONTENT = vim.json.encode(config) },
+    }
+end
+
 local function opencode_readonly_models(role)
     return function(goal)
         local out = {}
         for _, model in ipairs(opencode_model_names()) do
-            local config = vim.tbl_extend('force', vim.deepcopy(opencode_readonly),
-                { model = model, default_agent = role })
-            -- the tutor gets its goal as the first message, the reviewer in its prompt
-            local args
-            if role == 'tutor' then
-                local message = goal_message(goal)
-                args = message and { '--prompt', message }
-            else
-                config.agent[role].prompt = with_goal(config.agent[role].prompt, goal)
-            end
+            local config, args = readonly_config(role, model, goal)
             local id = role == 'tutor' and model:match('^ollama/(.+)$')
             if id then
                 config.provider = { ollama = { models = { [id] = { options = { think = true } } } } }
             end
             table.insert(out, opencode_launch(model, config, args))
+        end
+        for _, model in ipairs(uxg_model_names()) do
+            table.insert(out, uxg_readonly_launch(role, model, goal))
         end
         return out
     end
