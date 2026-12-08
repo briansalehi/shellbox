@@ -15,6 +15,7 @@ config_gnupg := gnupg/gpg-agent.conf:.gnupg/gpg-agent.conf
 config_git := git/config:.config/git/config git/attributes:.config/git/attributes
 config_bat := bat/syntaxes:.config/bat/syntaxes
 config_models := models:.config/models
+config_opencode := opencode/opencode.jsonc:.config/opencode/opencode.jsonc opencode/tui.json:.config/opencode/tui.json opencode/tui-plugins:.config/opencode/tui-plugins
 configs := $(sort $(patsubst config_%,%,$(filter config_%,$(.VARIABLES))))
 
 .PHONY: help all remove test scripts aliases services skills configs $(configs) script_notice alias_notice service_notice skill_notice config_notice

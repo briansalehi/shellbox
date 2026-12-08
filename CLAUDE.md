@@ -10,12 +10,13 @@ directory uses is the key to working here:
 
 1. **`make`-installed** (`scripts/`, `aliases/`, `services/` + `systemd/`) — copied into place.
 2. **Symlink-deployed** (`bash/`, `nvim/`, `tmux/`, `mutt/`, `msmtp/`, `ssh/`, `llvm/`, `gnupg/`,
-   `git/`, `bat/`, `models/`) — the
+   `git/`, `bat/`, `models/`, `opencode/`) — the
    home-directory config path is a symlink back into this repo, so **editing a file here edits
    the live config directly**. E.g. `~/.bashrc → bash/bashrc`, `~/.config/nvim → nvim/`,
    `~/.tmux.conf → tmux/tmux.conf`, `~/.gnupg/gpg-agent.conf → gnupg/gpg-agent.conf` (only that
    file is linked, the rest of `~/.gnupg` holds keys and stays out of the repo; run
-   `gpgconf --reload gpg-agent` after editing it). `make <dir>` (or `make configs` for all) creates
+   `gpgconf --reload gpg-agent` after editing it; likewise only `opencode.jsonc`, `tui.json` and
+   `tui-plugins/` are linked into `~/.config/opencode`, which holds installed packages). `make <dir>` (or `make configs` for all) creates
    the links once, from the `config_<dir> := <repo path>:<path under $HOME>` table in the
    `Makefile`. It replaces an existing file or symlink and refuses to replace a real directory.
    After that, changes take effect on next shell/app start. A new config needs one `config_<dir>`

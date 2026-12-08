@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/tui.json",
+  "plugin": [
+    "./tui-plugins/no-logo.tsx",
+    "./tui-plugins/double-exit.ts"
+  ],
+  "prompt": {
+    "max_width": 10000
+  },
+  "keybinds": {
+    "app_exit": "<leader>q"
+  }
+}
