@@ -217,54 +217,98 @@ local function opencode_prompts()
     return out
 end
 
--- `opencode models` shells out for a bit over a second, so the list is read once
--- per nvim session; a failed run is not cached.
-local model_cache = nil
+-- opencode never asks ollama what is installed, so `ollama list` is the source
+-- of its ollama models. It answers at once and is not cached, so a pull shows up
+-- without restarting nvim.
+local function ollama_model_ids()
+    if vim.fn.executable('ollama') ~= 1 then return {} end
+    local lines = vim.fn.systemlist({ 'ollama', 'list' })
+    if vim.v.shell_error ~= 0 then
+        vim.notify('agents: `ollama list` failed (is ollama running?)', vim.log.levels.WARN)
+        return {}
+    end
+    local out = {}
+    for i = 2, #lines do -- the first line is the column header
+        local id = lines[i]:match('^(%S+)')
+        if id then table.insert(out, id) end
+    end
+    return out
+end
 
-local function opencode_model_names()
-    if not model_cache then
-        if vim.fn.executable('opencode') ~= 1 then return {} end
-        local lines = vim.fn.systemlist({ 'opencode', 'models' })
-        if vim.v.shell_error ~= 0 then
-            vim.notify('agents: `opencode models` failed', vim.log.levels.ERROR)
+-- Declares the installed models to opencode for one launch. The provider itself,
+-- and any per-model options, stay in opencode.jsonc, which this is merged over.
+local function ollama_provider(names)
+    local models = {}
+    for _, name in ipairs(names) do
+        local id = name:match('^ollama/(.+)$')
+        if id then models[id] = vim.empty_dict() end
+    end
+    if next(models) == nil then return nil end
+    return { ollama = { models = models } }
+end
+
+local function opencode_env_for(config, names)
+    config = vim.tbl_deep_extend('force', { provider = ollama_provider(names) }, config)
+    if next(config) == nil then return nil end
+    return { OPENCODE_CONFIG_CONTENT = vim.json.encode(config) }
+end
+
+-- A model listing that takes seconds, so it runs in the background from startup.
+-- start() launches it once. lines() waits only for what is still running, and
+-- returns what parse() made of the output; a failed or empty run is not kept, so
+-- the next call runs it again.
+local function model_listing(argv, parse)
+    local job, cache
+
+    local function start()
+        if job or cache or vim.fn.executable(argv[1]) ~= 1 then return end
+        job = vim.system(argv, { text = true })
+    end
+
+    local function lines()
+        if cache then return cache end
+        start()
+        if not job then return {} end
+        local result = job:wait()
+        job = nil
+        if result.code ~= 0 then
+            vim.notify(('agents: `%s` failed'):format(table.concat(argv, ' ')), vim.log.levels.ERROR)
             return {}
         end
-        model_cache = {}
-        for _, line in ipairs(lines) do
-            local model = vim.trim(line)
-            if model ~= '' then table.insert(model_cache, model) end
-        end
+        local found = parse(vim.split(result.stdout, '\n', { trimempty = true }))
+        if #found > 0 then cache = found end
+        return found
     end
-    return model_cache
+
+    return { start = start, lines = lines }
+end
+
+local opencode_listing = model_listing({ 'opencode', 'models' }, function(lines)
+    return vim.tbl_filter(function(line) return line ~= '' end, vim.tbl_map(vim.trim, lines))
+end)
+
+local function opencode_model_names()
+    local out = vim.tbl_filter(function(model)
+        return not vim.startswith(model, 'ollama/')
+    end, opencode_listing.lines())
+    for _, id in ipairs(ollama_model_ids()) do
+        table.insert(out, 'ollama/' .. id)
+    end
+    return out
 end
 
 -- uxg-work is the company's opencode build. Its Microsoft sign-in works only
 -- inside it, so its models join opencode's picker and launch that command instead.
-local uxg_cache = nil
-
-local function uxg_model_names()
-    if not uxg_cache then
-        if vim.fn.executable('uxg-work') ~= 1 then return {} end
-        local lines = vim.fn.systemlist({ 'uxg-work', 'models' })
-        if vim.v.shell_error ~= 0 then
-            vim.notify('agents: `uxg-work models` failed', vim.log.levels.ERROR)
-            return {}
-        end
-        local found = {}
-        for _, line in ipairs(lines) do
-            local model = vim.trim(line)
-            if model:match('^[%w%-]+/%S+$') then table.insert(found, model) end
-        end
-        -- signed out it lists nothing, which is not cached
-        if #found == 0 then return {} end
-        uxg_cache = found
-    end
-    return uxg_cache
-end
+-- Signed out it lists nothing.
+local uxg_listing = model_listing({ 'uxg-work', 'models' }, function(lines)
+    return vim.tbl_filter(function(line)
+        return line:match('^[%w%-]+/%S+$') ~= nil
+    end, vim.tbl_map(vim.trim, lines))
+end)
 
 local function uxg_models()
     local out = {}
-    for _, model in ipairs(uxg_model_names()) do
+    for _, model in ipairs(uxg_listing.lines()) do
         table.insert(out, { label = model .. '  [uxg-work]', cmd = 'uxg-work' })
     end
     return out
@@ -273,22 +317,23 @@ end
 -- The opencode TUI takes no --model or --agent and ignores both without an error
 -- (only `run` and `mini` accept them). The model and agent go in through
 -- OPENCODE_CONFIG_CONTENT instead, which the TUI's own server reads at start.
-local function opencode_launch(label, config, args)
+local function opencode_launch(label, config, names, args)
     return {
         label = label,
         args  = args,
-        env   = { OPENCODE_CONFIG_CONTENT = vim.json.encode(config) },
+        env   = opencode_env_for(config, names),
     }
 end
 
 local function opencode_models()
     local prompts = opencode_prompts()
     local out = {}
-    for _, model in ipairs(opencode_model_names()) do
+    local names = opencode_model_names()
+    for _, model in ipairs(names) do
         local prompt = prompts[model]
         table.insert(out, opencode_launch(
             prompt and ('%s  [%s]'):format(model, prompt) or model,
-            { model = model, default_agent = prompt }))
+            { model = model, default_agent = prompt }, names))
     end
     vim.list_extend(out, uxg_models())
     return out
@@ -359,15 +404,16 @@ end
 local function opencode_readonly_models(role)
     return function(goal)
         local out = {}
-        for _, model in ipairs(opencode_model_names()) do
+        local names = opencode_model_names()
+        for _, model in ipairs(names) do
             local config, args = readonly_config(role, model, goal)
             local id = role == 'tutor' and model:match('^ollama/(.+)$')
             if id then
                 config.provider = { ollama = { models = { [id] = { options = { think = true } } } } }
             end
-            table.insert(out, opencode_launch(model, config, args))
+            table.insert(out, opencode_launch(model, config, names, args))
         end
-        for _, model in ipairs(uxg_model_names()) do
+        for _, model in ipairs(uxg_listing.lines()) do
             table.insert(out, uxg_readonly_launch(role, model, goal))
         end
         return out
@@ -376,7 +422,7 @@ end
 
 -- cursor takes its instructions from .cursor/rules and AGENTS.md, so there is no
 -- prompt flag to pair with the model: the picker is just --model. Cached like
--- opencode's, and `--list-models` exits non-zero when logged out.
+-- opencode's but loaded on first use, and `--list-models` exits non-zero when logged out.
 local cursor_cache = nil
 
 local function cursor_models()
@@ -584,7 +630,10 @@ local launch_specs = {
     tutor    = { family = 'claude', skip = { yolo = true }, picker = true },
     ['oc-reviewer'] = { family = 'opencode', picker = true },
     ['oc-tutor']    = { family = 'opencode', picker = true },
-    opencode = { family = 'opencode' },
+    opencode = { family = 'opencode', env = function()
+        local names = vim.tbl_map(function(id) return 'ollama/' .. id end, ollama_model_ids())
+        return opencode_env_for({}, names)
+    end },
     cursor   = { family = 'cursor' },
 }
 
@@ -611,8 +660,10 @@ local function launch_opts(agent_name, base)
 end
 
 local function direct_opts(agent_name)
-    local base = launch_specs[agent_name].base
-    return launch_opts(agent_name, base and base())
+    local spec = launch_specs[agent_name]
+    local opts = launch_opts(agent_name, spec.base and spec.base())
+    opts.env = spec.env and spec.env()
+    return opts
 end
 
 local function launch(agent_name)
@@ -697,6 +748,15 @@ local function start_from_pick(agent_name)
         agents.focus(agent_name, direct_opts(agent_name))
     end
 end
+
+-- headless runs and nvim used as a pager have no picker to be ready for
+vim.api.nvim_create_autocmd('VimEnter', {
+    callback = function()
+        if #vim.api.nvim_list_uis() == 0 then return end
+        opencode_listing.start()
+        uxg_listing.start()
+    end,
+})
 
 -- claude: opus / picker / tutor / review + continue, verbose, yolo
 map('<leader>acl', launch('claude'),                        'Agent: claude')

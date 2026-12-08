@@ -13,15 +13,13 @@
       "options": {
         "baseURL": "http://localhost:11434/api"
       },
+      // nvim adds whatever `ollama list` reports; only models that need settings go here
       "models": {
         "qwen3:8b": {
           "name": "Qwen3 8B",
           "options": {
             "think": false
           }
-        },
-        "qwen2.5-coder:7b": {
-          "name": "Qwen2.5 Coder 7B"
         }
       }
     }

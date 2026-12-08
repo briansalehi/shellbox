@@ -293,7 +293,9 @@ prompt asks for proposals as fenced `diff` blocks with `---`/`+++` headers and
 `@@` hunk lines, so each one says where it lands. Because claude refuses `--append-system-prompt` together with
 `--append-system-prompt-file`, it inlines the picked model's prompt file, if it has one, and
 appends the review rules to that text. Opencode lists what
-`opencode models` reports (read once per session, it takes about a second). The
+`opencode models` reports (it takes a few seconds, so it is read once per session, in the background from startup, as `uxg-work models` is), except
+for the ollama models, which come from `ollama list` on every launch and are
+declared to opencode in `OPENCODE_CONFIG_CONTENT`. The
 opencode TUI ignores `--model` and `--agent`, so the picked model goes in as
 `model` in `OPENCODE_CONFIG_CONTENT`, which the TUI's own server reads at
 start. Opencode has no prompt-file flag, so a
