@@ -69,6 +69,10 @@ vim.keymap.set('n', '<leader>fi', telescope_builtin.git_files,  { desc = 'Find g
 vim.keymap.set('n', '<leader>fb', telescope_builtin.buffers,    { desc = 'Find buffers' })
 vim.keymap.set('n', '<leader>fh', telescope_builtin.help_tags,  { desc = 'Find help tags' })
 vim.keymap.set('n', '<leader>fk', telescope_builtin.keymaps,    { desc = 'Find keymaps' })
+-- include ignored directories in telescope search results
+vim.keymap.set('n', '<leader>fG', function()
+    telescope_builtin.live_grep({ search_dirs = { 'build/host' }, additional_args = { '--no-ignore' } })
+end, { desc = 'Live grep in build' })
 -- closes every file buffer but the current one; modified buffers, agent
 -- terminals and other special buffers stay
 vim.keymap.set('n', '<leader>fx', function()
