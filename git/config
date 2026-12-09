@@ -5,10 +5,13 @@
     diffFilter = delta --color-only
 [delta]
     line-numbers = true
-    plus-style = syntax
-    minus-style = syntax
+    dark = true
     navigate = true
-	syntax-theme = Monokai Extended Light
+    syntax-theme = Monokai Extended
+    minus-style = syntax "#2a1215"
+    minus-emph-style = syntax "#9c2b36"
+    plus-style = syntax "#0f2616"
+    plus-emph-style = syntax "#2a8a42"
 [alias]
 	report = log --oneline --graph --decorate --all -n 20
 	pullhead = !sh -c \"git pull $(git remote) $(git rev-parse --abbrev-ref HEAD)\"
