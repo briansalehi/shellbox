@@ -95,7 +95,7 @@ require('lualine').setup({
 
 -- which-key: group labels
 local wk = require('which-key')
-wk.setup({ delay = 300 })
+wk.setup({ delay = 1000 })
 wk.add({
     { '<leader>f', group = 'find' },
     { '<leader>e', group = 'oil' },

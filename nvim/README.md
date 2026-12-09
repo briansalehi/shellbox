@@ -83,7 +83,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `cyberdream.nvim` | Active colorscheme. No config |
 | `neovim-ayu`, `vim-moonfly-colors` | Alternative colorschemes. ayu keeps its `setup()` overrides (`LineNr`, `WinSeparator`) for when it is selected. moonfly has no config |
 | `lualine.nvim` | Statusline: mode, branch, diff, diagnostics, path, encoding, position |
-| `which-key.nvim` | Popup after 0.3s showing leader groups (`\f` find, `\m` cmake, `\d` debug, `\g` git, …) |
+| `which-key.nvim` | Popup after 1s showing leader groups (`\f` find, `\m` cmake, `\d` debug, `\g` git, …) |
 
 ### Finding and moving around
 
