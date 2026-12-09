@@ -73,6 +73,9 @@ vim.keymap.set('n', '<leader>fk', telescope_builtin.keymaps,    { desc = 'Find k
 vim.keymap.set('n', '<leader>fG', function()
     telescope_builtin.live_grep({ search_dirs = { 'build/host' }, additional_args = { '--no-ignore' } })
 end, { desc = 'Live grep in build' })
+vim.keymap.set('n', '<leader>fF', function()
+    telescope_builtin.find_files({ search_dirs = { 'build/host' }, no_ignore = true })
+end, { desc = 'Find files in build' })
 -- closes every file buffer but the current one; modified buffers, agent
 -- terminals and other special buffers stay
 vim.keymap.set('n', '<leader>fx', function()
