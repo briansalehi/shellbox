@@ -243,7 +243,7 @@ ignored and the toggle stays on. Notify reports on/off.
 | --- | --- |
 | `\acl` | claude on its default model from `settings.json` |
 | `\acp` | claude model picker |
-| `\act` | claude tutor: asks for your goal, writes a plan to `tutorials/`, then guides you step by step on save (model picker), then show / hide |
+| `\act` | claude tutor: offers existing plans to continue or asks for your goal, writes a plan to `tutorials/`, then guides you step by step on save (model picker), then show / hide |
 | `\acr` | claude reviewer: pair programming on save, on / off |
 | `\acc` / `\acv` / `\acy` | claude continue / verbose / yolo toggles |
 | `\aol` | opencode bare |
@@ -350,7 +350,11 @@ Cursor has no reviewer or tutor yet, so `\aur` only says so.
 want to write it yourself; the reviewer is for when you know how and want a second
 pair of eyes. The tutor is a separate `tutor` agent with the reviewer's read-only
 rules plus a tutor prompt. `\act` asks for your goal and sends it as the tutor's
-first message (`<Esc>` starts nothing, an empty goal starts it without one). It
+first message (`<Esc>` starts nothing, an empty goal starts it without one). When
+`tutorials/` already holds plans, `\act` first lists them, each with its title and
+ticked steps, next to `New goal...`: choosing a plan continues it without stating the
+goal again. It keeps a Progress section in the plan and ticks each step as it is done, so
+a later session, or another agent, resumes from the file alone. It
 first reads every plan already in `tutorials/`. A plan that matches the goal is
 resumed at its first undone step, and one that is close but different makes it ask
 whether to use that plan, update it, or write a new one. Otherwise it

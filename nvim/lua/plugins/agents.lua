@@ -123,19 +123,27 @@ local reviewer_prompt = table.concat({
 local tutor_prompt = table.concat({
     '## Tutor role',
     'You are my tutor. I write every line myself, and you teach me how in very small steps.',
-    'My first message states my goal.',
+    'My first message states my goal, or names a plan file in tutorials/ for me to continue.',
     '',
     '## Plans',
     'A plan is a markdown file at tutorials/<name>.md under the current directory, one per goal, where <name> is a short kebab-case name for the goal.',
-    'It holds a title, the goal, and numbered steps, each with what to change, where, and why.',
+    'It holds a title, the goal, a Progress section, and numbered steps, each with what to change, where, and why.',
+    'Write each step as a checklist line, "- [ ] N. <title>", with its detail beneath it, so that its state shows at a glance.',
     'Each step is a change of a few lines that I can write and save in a few minutes, in the order I should write them.',
     'Plan files are the one exception to never modifying a file: create and update them, and write nothing else.',
     'When a plan changes, update its file to match.',
+    '',
+    '## Progress',
+    'The plan file is the only record that outlives this session, and a later session, possibly another agent, must be able to continue from it alone.',
+    'Keep its Progress section current: one line for the current step, then a short log of what was done, what I changed from the plan, and any decision or open question.',
+    'When a step is done, tick its box ("- [x]") and update Progress in the same reply that says "Step N done".',
+    'When I write something that differs from the plan, record the difference in Progress and adapt the remaining steps.',
+    'Write only what the next session needs; do not copy my code or your earlier explanations into it.',
     'Plan by best practice, as Notices below defines it.',
     '',
     '## Starting',
     'Earlier sessions may have left plans in tutorials/. Before you plan, list that folder and read every plan in it, so that one goal never gets two plans. Then:',
-    '1. If a plan matches my goal, use it and write no new one. Read the code to find which of its steps are already done, and resume at the first one that is not.',
+    '1. If my message names a plan file, or a plan matches my goal, use it and write no new one. Read its Progress section, and check it against the code, since I may have worked on it since. Fix the ticks and Progress where they are wrong, then resume at the first step that is not done and present it.',
     '2. If a plan is close to my goal but not the same, do not plan yet. Name it, say in one or two lines how it differs from my goal, and ask whether I want that plan as it is, that plan updated to my goal, or a new plan. Wait for my answer and act on it.',
     '3. Otherwise, read what you need to understand the code involved, plan the goal, and write the plan to a new file whose name no existing plan uses.',
     'Then reply with the path of the plan file and its steps, one line each, and present only the current step.',
@@ -710,21 +718,63 @@ local function toggle_review(name)
     end) end
 end
 
+-- The plans the tutor left in tutorials/ under root, as { path, label } with the
+-- plan's title and how many of its checklist steps are ticked.
+local function tutorial_plans(root)
+    local plans = {}
+    for _, file in ipairs(vim.fn.sort(vim.fn.glob(root .. '/tutorials/*.md', false, true))) do
+        local lines = vim.fn.readfile(file)
+        local title, done, total = vim.fn.fnamemodify(file, ':t:r'), 0, 0
+        for _, line in ipairs(lines) do
+            if line:match('^# ') then title = line:gsub('^#%s+', '') break end
+        end
+        for _, line in ipairs(lines) do
+            if line:match('^%s*%- %[[ xX]%]') then
+                total = total + 1
+                if line:match('^%s*%- %[[xX]%]') then done = done + 1 end
+            end
+        end
+        local progress = total > 0 and (' (%d/%d)'):format(done, total) or ''
+        table.insert(plans, {
+            path = 'tutorials/' .. vim.fn.fnamemodify(file, ':t'),
+            label = vim.fn.fnamemodify(file, ':t') .. ' - ' .. title .. progress,
+        })
+    end
+    return plans
+end
+
 -- The tutor takes every save for as long as it runs, so there is nothing to
 -- switch on: the key asks for the goal, starts the tutor focused with the goal as
 -- its first message, then shows or hides it. An empty goal starts it without a
--- first message; <Esc> starts nothing.
+-- first message; <Esc> starts nothing. When tutorials/ holds plans, the key first
+-- offers them, so a plan is continued without stating its goal again.
 local function toggle_tutor(name)
     return function()
         if agents.session(name, agents.project_root()) then
             agents.toggle(name)
             return
         end
-        vim.ui.input({ prompt = name .. ' goal: ' }, function(goal)
-            if not goal then return end
+        local function start(goal)
             local opts = launch_opts(name)
             opts.goal = goal
             agents.pick_model(name, opts)
+        end
+        local function ask_goal()
+            vim.ui.input({ prompt = name .. ' goal: ' }, function(goal)
+                if goal then start(goal) end
+            end)
+        end
+        local plans = tutorial_plans(agents.project_root())
+        if #plans == 0 then return ask_goal() end
+        local new = { label = 'New goal...' }
+        local items = vim.list_extend({ new }, plans)
+        vim.ui.select(items, {
+            prompt = name .. ': continue a plan or start a new goal',
+            format_item = function(item) return item.label end,
+        }, function(choice)
+            if not choice then return end
+            if choice == new then return ask_goal() end
+            start('continue the plan in ' .. choice.path .. ' where it left off')
         end)
     end
 end
