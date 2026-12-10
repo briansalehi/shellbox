@@ -74,7 +74,7 @@ vim.keymap.set('n', '<leader>fG', function()
     telescope_builtin.live_grep({ search_dirs = { 'build/host' }, additional_args = { '--no-ignore' } })
 end, { desc = 'Live grep in build' })
 vim.keymap.set('n', '<leader>fF', function()
-    telescope_builtin.find_files({ search_dirs = { 'build/host' }, no_ignore = true, file_ignore_patterns = {} })
+    telescope_builtin.find_files({ search_dirs = { 'build/host' }, no_ignore = true, file_ignore_patterns = { '.git/' } })
 end, { desc = 'Find files in build' })
 -- closes every file buffer but the current one; modified buffers, agent
 -- terminals and other special buffers stay
