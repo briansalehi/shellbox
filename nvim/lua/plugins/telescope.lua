@@ -71,8 +71,8 @@ vim.keymap.set('n', '<leader>fh', telescope_builtin.help_tags,  { desc = 'Find h
 vim.keymap.set('n', '<leader>fk', telescope_builtin.keymaps,    { desc = 'Find keymaps' })
 -- include ignored directories in telescope search results
 vim.keymap.set('n', '<leader>fG', function()
-    telescope_builtin.live_grep({ search_dirs = { 'build/host' }, additional_args = { '--no-ignore' } })
-end, { desc = 'Live grep in build' })
+    telescope_builtin.live_grep({ additional_args = { '--no-ignore', '--glob', '!.git/' } })
+end, { desc = 'Live grep including ignored' })
 vim.keymap.set('n', '<leader>fF', function()
     telescope_builtin.find_files({ no_ignore = true, file_ignore_patterns = { '.git/' } })
 end, { desc = 'Find files including ignored' })

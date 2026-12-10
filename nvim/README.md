@@ -89,7 +89,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 
 | Plugin | Purpose |
 | --- | --- |
-| `telescope.nvim` + `telescope-fzf-native` | Fuzzy picker. `\ff` files, `\fg` grep, `\fG` grep in `build/host` including ignored, `\fF` files in the whole project including ignored, `\fb` buffers (`<C-d>` closes one), `\fx` closes all other buffers, `\fk` keymaps. fzf-native is a C library, so a `PackChanged` hook runs `make` for it on install and update |
+| `telescope.nvim` + `telescope-fzf-native` | Fuzzy picker. `\ff` files, `\fg` grep, `\fG`/`\fF` grep/files in the whole project including ignored, `\fb` buffers (`<C-d>` closes one), `\fx` closes all other buffers, `\fk` keymaps. fzf-native is a C library, so a `PackChanged` hook runs `make` for it on install and update |
 | `telescope-ui-select` | Routes every `vim.ui.select` through telescope, so long prompts get a fuzzy filter instead of a numbered cmdline list. No keymap of its own |
 | `harpoon` (v2) | Pin files with `\ha`, jump to the first four with `\1`–`\4`. `\hh` opens the list as a buffer: `dd` unpins a line and `:w` saves, while `q` / `<Esc>` discard the edits. Faster than a picker for the files in flight |
 | `flash.nvim` | Jump anywhere on screen by typing a label (`\s`), or select treesitter nodes (`\S`) |
