@@ -65,10 +65,20 @@ require('lualine').setup({
                 end,
             },
         },
-        lualine_x = { 'encoding', 'fileformat', 'filetype' },
+        lualine_x = {
+            -- reminder of a flashback practice while another window has focus
+            function()
+                return package.loaded.flashback and stl_escape(require('flashback').status() or '') or ''
+            end,
+            'encoding',
+            'fileformat',
+            'filetype',
+        },
         lualine_y = { 'progress' },
         lualine_z = { 'location' },
     },
+    -- the whole bar describes the flashback card while it has focus
+    extensions = require('plugins.flashback').installed and { 'flashback' } or {},
     -- take over the tabline (showtabline = 2 keeps it drawn) from nvim's
     -- default, which always abbreviates directories (l/p/ui.lua) and turns
     -- agent://claude/shellbox into a//c/shellbox. Name each tab by its current

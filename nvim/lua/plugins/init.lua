@@ -75,6 +75,7 @@ vim.pack.add({
 
 -- plugins.cmake must precede plugins.dap: the latter re-runs cmake-tools' register_dap_function() once nvim-dap exists.
 require('plugins.colorscheme')
+require('plugins.flashback')
 require('plugins.ui')
 require('plugins.telescope')
 require('plugins.treesitter')
