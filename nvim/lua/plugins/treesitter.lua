@@ -11,8 +11,38 @@ require('nvim-treesitter').install(
     { force = cpp_query_missing }
 ):wait(300000)
 
+-- PostgreSQL, which nvim-treesitter does not list: `postgres` for the SQL, and
+-- `plpgsql`, which it injects into function bodies. They follow the main branch:
+-- with no revision to compare, every :TSUpdate rebuilds both from its latest commit.
+-- generate: the repo keeps postgres' parser.c in Git LFS, absent from the download.
+vim.api.nvim_create_autocmd('User', {
+    pattern = 'TSUpdate',
+    callback = function()
+        local parsers = require('nvim-treesitter.parsers')
+        for _, lang in ipairs({ 'postgres', 'plpgsql' }) do
+            parsers[lang] = {
+                install_info = {
+                    url = 'https://github.com/gmr/tree-sitter-postgres',
+                    branch = 'main',
+                    location = lang,
+                    queries = lang .. '/queries',
+                    generate = lang == 'postgres',
+                },
+            }
+        end
+    end,
+})
+
+-- Not waited for: postgres is a large grammar, and building it would hold up startup.
+if vim.fn.executable('tree-sitter') == 1 then
+    require('nvim-treesitter').install({ 'postgres', 'plpgsql' })
+end
+
+vim.filetype.add({ extension = { pgsql = 'pgsql' } })
+vim.treesitter.language.register('postgres', 'pgsql')
+
 vim.api.nvim_create_autocmd('FileType', {
-    pattern = { 'c', 'cpp', 'lua', 'cmake', 'python', 'rust' },
+    pattern = { 'c', 'cpp', 'lua', 'cmake', 'python', 'rust', 'pgsql' },
     callback = function()
         pcall(vim.treesitter.start)
     end,
