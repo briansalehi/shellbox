@@ -16,7 +16,7 @@ local defaults = {
     -- 'vertical' by width_ratio of the columns
     window   = { position = 'botright', orientation = 'horizontal',
                  split_ratio = 0.3, width_ratio = 0.3 },
-    refresh  = { enable = true, interval = 1000, updatetime = 100, notify = true },
+    refresh  = { enable = true, notify = true },
     git_root = true,
     -- at the end of a turn, show the final reply from its top in normal mode, for
     -- agents with markers; toggled at runtime by toggle_pager()
@@ -107,37 +107,6 @@ local function enter_insert(win)
             vim.cmd('startinsert')
         end
     end)
-end
-
---- file refresh -------------------------------------------------------------
-
-local refresh = { timer = nil, saved_updatetime = nil }
-
-local function any_visible()
-    for _, s in pairs(sessions) do
-        if alive(s) and #vim.fn.win_findbuf(s.buf) > 0 then return true end
-    end
-    return false
-end
-
--- The timer only runs while an agent window is on screen, so a hidden agent costs
--- nothing and updatetime goes back to whatever options.lua set.
-function refresh.update()
-    if not M.config.refresh.enable then return end
-    local want = any_visible()
-    if want and not refresh.timer then
-        refresh.saved_updatetime = vim.o.updatetime
-        vim.o.updatetime = M.config.refresh.updatetime
-        refresh.timer = vim.uv.new_timer()
-        refresh.timer:start(M.config.refresh.interval, M.config.refresh.interval,
-            vim.schedule_wrap(function() vim.cmd('silent! checktime') end))
-    elseif not want and refresh.timer then
-        refresh.timer:stop()
-        refresh.timer:close()
-        refresh.timer = nil
-        vim.o.updatetime = refresh.saved_updatetime or 250
-        refresh.saved_updatetime = nil
-    end
 end
 
 --- sessions -----------------------------------------------------------------
@@ -246,7 +215,6 @@ local function spawn(agent, root, extra, env, cmd)
 
     setup_buffer_keymaps(s)
     apply_window_options(win)
-    refresh.update()
     enter_insert(win)
     return s
 end
@@ -263,7 +231,6 @@ local function reveal(s)
     else
         win = open_split(s.buf)
     end
-    refresh.update()
     enter_insert(win)
     return win
 end
@@ -276,7 +243,6 @@ local function hide_session(s)
             pcall(vim.api.nvim_win_close, w, false)
         end
     end
-    vim.schedule(refresh.update)
 end
 
 local function resolve_args(agent, opts)
@@ -556,7 +522,6 @@ function M._on_exit(job, code)
             vim.notify(('agents: %s exited with %d'):format(s.agent.name, code),
                 vim.log.levels.WARN)
         end
-        refresh.update()
     end)
 end
 
@@ -565,6 +530,8 @@ end
 local function setup_autocmds()
     local group = vim.api.nvim_create_augroup('Agents', { clear = true })
 
+    -- 'autoread' reloads files through a filesystem watcher; these checks are the
+    -- fallback for changes it misses, e.g. on network drives
     if M.config.refresh.enable then
         vim.api.nvim_create_autocmd(
             { 'FocusGained', 'BufEnter', 'CursorHold', 'CursorHoldI', 'TermLeave' }, {
@@ -588,12 +555,6 @@ local function setup_autocmds()
         end
     end
 
-    -- catches the agent window being closed with :q behind the module's back
-    vim.api.nvim_create_autocmd({ 'WinClosed', 'WinEnter' }, {
-        group = group,
-        callback = vim.schedule_wrap(function() refresh.update() end),
-    })
-
     -- SIGTERM first, so an agent can persist its session and --continue still works
     vim.api.nvim_create_autocmd('VimLeavePre', {
         group = group,
@@ -604,7 +565,7 @@ local function setup_autocmds()
 end
 
 -- Idempotent over the registry: re-sourcing this module keeps live sessions and
--- only resets the timer and the autocmds.
+-- only resets the autocmds.
 function M.setup(cfg)
     M.config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), cfg or {})
 
@@ -618,18 +579,7 @@ function M.setup(cfg)
         end
     end
 
-    if refresh.timer then
-        refresh.timer:stop()
-        refresh.timer:close()
-        refresh.timer = nil
-        if refresh.saved_updatetime then
-            vim.o.updatetime = refresh.saved_updatetime
-            refresh.saved_updatetime = nil
-        end
-    end
-
     setup_autocmds()
-    refresh.update()
     return M
 end
 
