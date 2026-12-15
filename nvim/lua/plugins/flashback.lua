@@ -8,6 +8,55 @@ local installed, err = pcall(vim.pack.add, {
 })
 if not installed then
     vim.notify('flashback.nvim is not available: ' .. tostring(err), vim.log.levels.WARN)
+else
+    local util = require('plugins.util')
+    local map = util.cmd_map
+
+    -- The plugin loads the next card after every commit, and stopping never commits. This does both:
+    -- it records the card and stops once the server has it. A card that was not recorded stays open.
+    local function commit_and_stop()
+        local flashback = require('flashback')
+
+        local function stop()
+            if not flashback.info() then return end
+            -- stop_practice() reports that the card on screen was not recorded, but that is the next one
+            local notify = vim.notify
+            vim.notify = function() end
+            local ok, failure = pcall(flashback.stop_practice)
+            vim.notify = notify
+            if not ok then error(failure) end
+            vim.notify('Flashback: practice stopped')
+        end
+
+        local function blocked() return (flashback.info() or {}).blocked end
+
+        -- already recorded, only the next topic is missing
+        if blocked() == 'next topic not loaded, try again' then return stop() end
+
+        flashback.next_card()
+        -- nothing is being saved: the card was hidden, not loaded, or waits for a version
+        if blocked() ~= 'saving' then return end
+
+        vim.api.nvim_create_autocmd('User', {
+            group = vim.api.nvim_create_augroup('flashback-commit-and-stop', { clear = true }),
+            pattern = 'FlashbackChanged',
+            callback = function()
+                local reason = blocked()
+                if reason == 'saving' then return end
+                if reason ~= 'not recorded, try again' then vim.schedule(stop) end
+                return true -- one commit, one stop
+            end,
+        })
+    end
+
+    map('<leader>Fb', 'FlashbackBeginPractice',  'Begin practice')
+    map('<leader>Fn', 'FlashbackNextCard',       'Commit card, show next')
+    util.fn_map('<leader>Fc', commit_and_stop,   'Commit card, stop practice')
+    map('<leader>Ft', 'FlashbackTogglePractice', 'Toggle card')
+    map('<leader>Fs', 'FlashbackStopPractice',   'Stop practice')
+    map('<leader>Fo', 'FlashbackOpenCard',       'Open card in browser')
+    map('<leader>Fl', 'FlashbackLogin',          'Sign in')
+    map('<leader>FL', 'FlashbackLogout',         'Sign out')
 end
 
 return { installed = installed }

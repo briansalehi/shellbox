@@ -128,3 +128,6 @@ wk.add({
     { '<leader>vm', group = 'memcheck' },
     { '<leader>M', group = 'math (scratchmath)', mode = { 'n', 'x' } },
 })
+if require('plugins.flashback').installed then
+    wk.add({ { '<leader>F', group = 'flashback' } })
+end
