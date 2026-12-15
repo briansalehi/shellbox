@@ -126,7 +126,7 @@ wk.add({
     { '<leader>q', group = 'quickfix' },
     { '<leader>v', group = 'valgrind' },
     { '<leader>vm', group = 'memcheck' },
-    { '<leader>M', group = 'math (scratchmath)', mode = { 'n', 'x' } },
+    { '<leader>t', group = 'math (scratchmath)', mode = { 'n', 'x' } },
 })
 if require('plugins.flashback').installed then
     wk.add({ { '<leader>p', group = 'flashback' } })

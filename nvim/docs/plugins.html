@@ -309,7 +309,7 @@
       <div class="grp"><b>\q</b><span>quickfix</span></div>
       <div class="grp"><b>\v</b><span>valgrind</span></div>
       <div class="grp"><b>\vm</b><span>memcheck</span></div>
-      <div class="grp"><b>\M</b><span>math (scratchmath)</span></div>
+      <div class="grp"><b>\t</b><span>math (scratchmath)</span></div>
       <div class="grp"><b>\p</b><span>flashback</span></div>
     </div>
   </section>
@@ -653,13 +653,15 @@
 
     <div class="plug">
       <div class="plug-head"><span class="plug-name">scratchmath</span><span class="plug-tag">plugins/scratchmath.lua</span></div>
-      <p class="why">Type LaTeX in a small pane and see it typeset next to it as you type, or preview math selected in any buffer. MathJax renders through a Node process, shown as a kitty-protocol image or as braille characters via chafa. vim.pack has no build step, so a <code>PackChanged</code> hook runs <code>npm install</code> on install and update. Inside tmux it needs <code>allow-passthrough</code> and <code>focus-events</code>, both set in <code>tmux.conf</code>.</p>
+      <p class="why">Type Typst or LaTeX math in a small pane and see it typeset next to it as you type, or preview math selected in any buffer. <code>typst</code> and <code>tex</code> buffers pick their own language; anything else starts in Typst. The Typst compiler and MathJax run in a Node process, so no <code>typst</code> binary is needed, and the result is shown as a kitty-protocol image or as braille characters via chafa. The plugin installs its own Node dependencies on first open. Inside tmux it needs <code>allow-passthrough</code> and <code>focus-events</code>, both set in <code>tmux.conf</code>.</p>
       <dl class="keys">
-        <dt>\Mo</dt><dd>Toggle the empty panes, then type in insert mode</dd>
-        <dt>\M{motion}</dt><dd>Render the text a motion covers (<code>\Map</code>, <code>\Miw</code>, <code>\Mi(</code>)</dd>
-        <dt>\MM</dt><dd>Render the current line</dd>
-        <dt>\M (visual)</dt><dd>Render the selection</dd>
-        <dt>:ScratchMath</dt><dd>Toggle; also <code>open</code>, <code>close</code>, or a <code>:'&lt;,'&gt;</code> range</dd>
+        <dt>\to</dt><dd>Toggle the empty panes, then type in insert mode</dd>
+        <dt>\tm{motion}</dt><dd>Render the text a motion covers (<code>\tmap</code>, <code>\tmiw</code>, <code>\tmi(</code>)</dd>
+        <dt>\tt</dt><dd>Render the current line</dd>
+        <dt>\tm (visual)</dt><dd>Render the selection</dd>
+        <dt>Tab</dt><dd>In the input pane, normal mode: switch between Typst and LaTeX</dd>
+        <dt>q</dt><dd>In the input pane, normal mode: close both panes</dd>
+        <dt>:ScratchMath</dt><dd>Toggle; also <code>open</code>, <code>close</code>, <code>install</code>, <code>typst</code>, <code>latex</code>, or a <code>:'&lt;,'&gt;</code> range</dd>
       </dl>
     </div>
 
