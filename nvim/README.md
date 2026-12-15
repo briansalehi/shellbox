@@ -112,7 +112,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `conform.nvim` | Formatting via uncrustify for C/C++, `\uf` |
 | `vim-maximizer` | Zoom one split to full screen, `<F3>`. No config |
 | `scratchmath` | Typeset LaTeX preview (MathJax via a Node process) in a split next to a small input pane. `\Mo` toggles the empty panes, `\M{motion}` renders a motion (`\Map`, `\Miw`), `\MM` the current line, `\M` in visual mode the selection. `:ScratchMath [open\|close\|toggle\|install]`. Needs `node` and `npm` (it installs its own dependencies on first open) and, in tmux, `allow-passthrough` |
-| `flashback.nvim` | Practice Flashback cards in a floating window, installed from fserver at its newest version tag. `\Fb` begins a practice, `\Fn` records the card as read and shows the next, `\Fc` records it and stops, `\Ft` hides the card or brings it back, `\Fs` stops, `\Fo` opens the card in the browser, `\Fl` / `\FL` sign in / out. The statusline describes the card while it has focus |
+| `flashback.nvim` | Practice Flashback cards in a floating window, installed from fserver at its newest version tag. `\pb` begins a practice, `\pn` records the card as read and shows the next, `\pc` records it and stops, `\pt` hides the card or brings it back, `\ps` stops, `\po` opens the card in the browser, `\pl` / `\pL` sign in / out. The statusline describes the card while it has focus |
 | `bullets.vim`, `vim-livedown` | Markdown list auto-numbering, live browser preview. No config |
 
 ### C/C++ workflow
