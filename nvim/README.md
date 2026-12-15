@@ -111,7 +111,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `nvim-treesitter-context` | Pins the enclosing function/loop to the top of the window while scrolling. Capped at 3 lines, off in windows under 20 rows. `[c` jumps to the context line (falls through to the builtin in diff mode) |
 | `conform.nvim` | Formatting via uncrustify for C/C++, `\uf` |
 | `vim-maximizer` | Zoom one split to full screen, `<F3>`. No config |
-| `scratchmath` | Typeset LaTeX preview (MathJax via a Node process) in a split next to a small input pane. `\Mo` toggles the empty panes, `\M{motion}` renders a motion (`\Map`, `\Miw`), `\MM` the current line, `\M` in visual mode the selection. `:ScratchMath [open\|close\|toggle]`. Needs `npm install` in the plugin directory (`npm-build.lua` runs it from a `PackChanged` hook, and at startup when the dependencies are missing) and, in tmux, `allow-passthrough` |
+| `scratchmath` | Typeset LaTeX preview (MathJax via a Node process) in a split next to a small input pane. `\Mo` toggles the empty panes, `\M{motion}` renders a motion (`\Map`, `\Miw`), `\MM` the current line, `\M` in visual mode the selection. `:ScratchMath [open\|close\|toggle\|install]`. Needs `node` and `npm` (it installs its own dependencies on first open) and, in tmux, `allow-passthrough` |
 | `flashback.nvim` | Practice Flashback cards in a floating window, installed from fserver at its newest version tag. `:FlashbackBeginPractice`, `:FlashbackNextCard`, `:FlashbackTogglePractice` to hide the card or bring it back. The statusline describes the card while it has focus. No keymaps |
 | `bullets.vim`, `vim-livedown` | Markdown list auto-numbering, live browser preview. No config |
 
