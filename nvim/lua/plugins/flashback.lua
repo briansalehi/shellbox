@@ -49,14 +49,14 @@ else
         })
     end
 
-    map('<leader>pb', 'FlashbackBeginPractice',  'Begin practice')
-    map('<leader>pn', 'FlashbackNextCard',       'Commit card, show next')
-    util.fn_map('<leader>pc', commit_and_stop,   'Commit card, stop practice')
-    map('<leader>pt', 'FlashbackTogglePractice', 'Toggle card')
-    map('<leader>ps', 'FlashbackStopPractice',   'Stop practice')
-    map('<leader>po', 'FlashbackOpenCard',       'Open card in browser')
-    map('<leader>pl', 'FlashbackLogin',          'Sign in')
-    map('<leader>pL', 'FlashbackLogout',         'Sign out')
+    map('<leader>wb', 'FlashbackBeginPractice',  'Begin practice')
+    map('<leader>wn', 'FlashbackNextCard',       'Commit card, show next')
+    util.fn_map('<leader>wc', commit_and_stop,   'Commit card, stop practice')
+    map('<leader>wt', 'FlashbackTogglePractice', 'Toggle card')
+    map('<leader>ws', 'FlashbackStopPractice',   'Stop practice')
+    map('<leader>wo', 'FlashbackOpenCard',       'Open card in browser')
+    map('<leader>wl', 'FlashbackLogin',          'Sign in')
+    map('<leader>wL', 'FlashbackLogout',         'Sign out')
 end
 
 return { installed = installed }

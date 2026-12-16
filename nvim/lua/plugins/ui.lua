@@ -129,5 +129,5 @@ wk.add({
     { '<leader>t', group = 'math (scratchmath)', mode = { 'n', 'x' } },
 })
 if require('plugins.flashback').installed then
-    wk.add({ { '<leader>p', group = 'flashback' } })
+    wk.add({ { '<leader>w', group = 'flashback' } })
 end
