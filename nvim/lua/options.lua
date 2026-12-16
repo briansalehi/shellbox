@@ -14,6 +14,9 @@ opt.shiftwidth = 4
 opt.signcolumn = "yes"
 opt.scrolloff = 1
 
+-- keep nvim running if UI disconnects.
+vim.cmd('silent detach!')
+
 -- every float that does not set its own border gets one: lsp hover, signature
 -- help, diagnostics, telescope-ui-select. telescope, cmp and which-key set
 -- border="none" explicitly, so they are unaffected rather than double-bordered.
