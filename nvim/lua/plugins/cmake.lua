@@ -139,13 +139,35 @@ require("cmake-tools").setup {
   },
   cmake_notifications = {
     runner = { enabled = true },
-    executor = { enabled = true },
+    executor = { enabled = false }, -- the executor wrapper below reports the result instead
     spinner = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }, -- icons used for progress display
     refresh_rate_ms = 100, -- how often to iterate icons
   },
   cmake_virtual_text_support = true, -- Show the target related to current file using virtual text (at right corner)
   cmake_use_scratch_buffer = false, -- A buffer that shows what cmake-tools has done
 }
+
+-- cmake-tools' own message says only "Exited with code 0", not what ran, so its
+-- executor notifications are off above and the result is reported here the way
+-- lua/make.lua does. Every configure, build, clean and install goes through
+-- the executor's run, so wrapping that covers them all.
+local executor = require('cmake-tools.quickfix')
+local executor_run = executor.run
+executor.run = function(cmd, env_script, env, args, cwd, opts, on_exit, on_output)
+    return executor_run(cmd, env_script, env, args, cwd, opts, function(code)
+        local ok = code == 0
+        local result = ok and ' succeeded' or (' failed (exit ' .. code .. ')')
+        -- paths inside the project read better relative to it
+        local root = tostring(cwd)
+        local shown = vim.tbl_map(function(arg)
+            if arg == root then return '.' end
+            return vim.startswith(arg, root .. '/') and arg:sub(#root + 2) or arg
+        end, args)
+        local label = 'CMake: ' .. cmd .. ' ' .. table.concat(shown, ' ')
+        vim.notify(label .. result, ok and vim.log.levels.INFO or vim.log.levels.ERROR)
+        if on_exit then on_exit(code) end
+    end, on_output)
+end
 
 -- Most cmake-tools entry points report missing state politely, but a few
 -- index the codemodel unguarded and raise a raw lua error instead. These

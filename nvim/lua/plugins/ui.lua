@@ -1,5 +1,54 @@
 local stl_escape = require('lualine.utils.utils').stl_escape
 
+-- every vim.notify message becomes a popup instead of a command line message
+local notify = require('notify')
+
+-- break a line at spaces to fit width; a word longer than that, usually a path,
+-- is split where it has to be
+local function wrap(line, width)
+    local out = {}
+    while vim.fn.strdisplaywidth(line) > width do
+        local count = width
+        while count > 1 and vim.fn.strdisplaywidth(vim.fn.strcharpart(line, 0, count)) > width do
+            count = count - 1
+        end
+        local head = vim.fn.strcharpart(line, 0, count)
+        if not line:sub(#head + 1):match('^%s') then
+            head = head:match('^(.*%S)%s') or head
+        end
+        table.insert(out, head)
+        line = line:sub(#head + 1):gsub('^%s+', '')
+    end
+    table.insert(out, line)
+    return out
+end
+
+notify.setup({
+    timeout = 8000, -- ms, the default is 5000
+    -- the default look, wrapped to half the screen. The wrapped-* renderers that
+    -- ship with the plugin cut by bytes, through words and multibyte characters.
+    render = function(bufnr, notif, highlights, config)
+        local width = math.min(math.max(math.floor(vim.o.columns / 2), 50), vim.o.columns - 4)
+        local message = {}
+        for _, line in ipairs(notif.message) do vim.list_extend(message, wrap(line, width)) end
+        local wrapped = setmetatable({ message = message }, { __index = notif })
+        require('notify.render').default(bufnr, wrapped, highlights, config)
+    end,
+})
+vim.notify = notify
+
+-- errors stay until dismissed. Wrapped on the module rather than on vim.notify,
+-- because cmake-tools calls the module directly and passes its own timeout.
+local show = notify.notify
+notify.notify = function(message, level, opts)
+    if level == vim.log.levels.ERROR or (type(level) == 'string' and level:lower() == 'error') then
+        opts = vim.tbl_extend('force', opts or {}, { timeout = false })
+    end
+    return show(message, level, opts)
+end
+vim.keymap.set('n', '<leader>n', function() notify.dismiss({}) end,
+    { desc = 'Notifications: dismiss' })
+
 -- cwd-relative path of an ordinary file buffer; nil for terminals, quickfix,
 -- help and unnamed buffers, which the windows component names itself.
 local function window_path(bufnr)

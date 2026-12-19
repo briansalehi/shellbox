@@ -60,7 +60,7 @@ run at startup. If you never see that warning, the sorter is already built.
 
 ## Plugins
 
-47 plugins managed by Neovim's built-in `vim.pack` (the list lives in `lua/plugins/init.lua`;
+48 plugins managed by Neovim's built-in `vim.pack` (the list lives in `lua/plugins/init.lua`;
 each plugin's setup lives in the matching module under `lua/plugins/`).
 
 Two HTML pages in `docs/` cover the same ground in more detail: `docs/plugins.html` is
@@ -83,6 +83,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `cyberdream.nvim` | Active colorscheme. No config |
 | `neovim-ayu`, `vim-moonfly-colors` | Alternative colorschemes. ayu keeps its `setup()` overrides (`LineNr`, `WinSeparator`) for when it is selected. moonfly has no config |
 | `lualine.nvim` | Statusline: mode, branch, diff, diagnostics, path, encoding, position |
+| `nvim-notify` | Shows every `vim.notify` message as a popup that wraps long lines and fades out; errors stay until `\n` dismisses them. cmake-tools' own executor popups are off, since `lua/plugins/cmake.lua` reports those results itself. `:Notifications` lists past messages |
 | `which-key.nvim` | Popup after 1s showing leader groups (`\f` find, `\m` cmake, `\d` debug, `\g` git, …) |
 
 ### Finding and moving around

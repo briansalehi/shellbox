@@ -279,7 +279,7 @@
   <header class="mast">
     <div class="eyebrow">shellbox / nvim</div>
     <h1>Plugin Reference</h1>
-    <p class="lede">47 plugins under Neovim's builtin <code>vim.pack</code>, what each one is for, and every key it owns. The list lives in <code>lua/plugins/init.lua</code>; each plugin's setup lives in the matching module under <code>lua/plugins/</code>.</p>
+    <p class="lede">48 plugins under Neovim's builtin <code>vim.pack</code>, what each one is for, and every key it owns. The list lives in <code>lua/plugins/init.lua</code>; each plugin's setup lives in the matching module under <code>lua/plugins/</code>.</p>
     <nav class="nav">
       <a href="./changelog.html">&larr; Changelog</a>
       <span>leader is \</span>
@@ -319,7 +319,7 @@
 
     <div class="plug">
       <div class="plug-head"><span class="plug-name">cmake-tools.nvim</span><span class="plug-tag">plugins/cmake.lua</span></div>
-      <p class="why">Configure, build, run, test, presets, kits and build types. Its executor is the quickfix executor, so a failed build lands in the native quickfix window.</p>
+      <p class="why">Configure, build, run, test, presets, kits and build types. Its executor is the quickfix executor, so a failed build lands in the native quickfix window. Each configure, build, clean and install ends with a one-line succeeded / failed message, as <code>\M</code> does.</p>
       <dl class="keys">
         <dt>\mg</dt><dd>Configure (generate)</dd>
         <dt>\mb</dt><dd>Build target</dd>
@@ -742,6 +742,14 @@
     </div>
 
     <div class="plug">
+      <div class="plug-head"><span class="plug-name">nvim-notify</span><span class="plug-tag">plugins/ui.lua</span></div>
+      <p class="why">Shows every <code>vim.notify</code> message as a popup that wraps long lines and fades out; errors stay until dismissed. cmake-tools&rsquo; own executor popups are off, since <code>plugins/cmake.lua</code> reports those results itself. <code>:Notifications</code> lists past messages.</p>
+      <dl class="keys">
+        <dt>\n</dt><dd>Dismiss all popups on screen</dd>
+      </dl>
+    </div>
+
+    <div class="plug">
       <div class="plug-head"><span class="plug-name">which-key.nvim</span><span class="plug-tag">plugins/ui.lua</span></div>
       <p class="why">Popup after 0.3 seconds showing the leader groups listed at the top of this page.</p>
     </div>
@@ -863,7 +871,7 @@
     </div>
   </section>
 
-  <footer>shellbox/nvim &middot; 47 plugins &middot; vim.pack &middot; nvim 0.13.0-dev</footer>
+  <footer>shellbox/nvim &middot; 48 plugins &middot; vim.pack &middot; nvim 0.13.0-dev</footer>
 
 </div>
 </body>

@@ -46,6 +46,7 @@ vim.pack.add({
     'https://github.com/sindrets/diffview.nvim',
     'https://github.com/NeogitOrg/neogit',
     'https://github.com/nvim-lualine/lualine.nvim',
+    'https://github.com/rcarriga/nvim-notify',
     'https://github.com/nvim-lua/plenary.nvim',
     'https://github.com/stevearc/overseer.nvim',
     'https://github.com/akinsho/toggleterm.nvim',
