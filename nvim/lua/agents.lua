@@ -26,6 +26,9 @@ local defaults = {
 -- the agent may still be drawing the end of its reply when the turn ends
 local PIN_DELAY_MS = 100
 
+-- long enough for an agent to see both sizes of redraw_by_resize()
+local REDRAW_DELAY_MS = 50
+
 local sessions = {}   -- key -> { agent, root, buf, job, argv }
 local by_job   = {}   -- job id -> session; on_exit only receives the id
 
@@ -142,7 +145,28 @@ local function buffer_name(agent, root)
     end
 end
 
+-- Makes the agent repaint by shrinking its pty one column and putting it back.
+-- The size is computed as nvim does it: the largest window showing the buffer.
+local function redraw_by_resize(s)
+    local width, height = 0, 0
+    for _, win in ipairs(vim.fn.win_findbuf(s.buf)) do
+        local info = vim.fn.getwininfo(win)[1]
+        width  = math.max(width, info.width - info.textoff)
+        height = math.max(height, info.height)
+    end
+    if width < 2 or not alive(s) then return end
+    vim.fn.jobresize(s.job, width - 1, height)
+    vim.defer_fn(function()
+        if alive(s) then vim.fn.jobresize(s.job, width, height) end
+    end, REDRAW_DELAY_MS)
+end
+
 local function setup_buffer_keymaps(s)
+    -- over the global <M-r>, for agents that clear the conversation on ^L
+    if s.agent.resize_redraw then
+        vim.keymap.set({ 'n', 't' }, '<M-r>', function() redraw_by_resize(s) end,
+            { buffer = s.buf, desc = 'Agent: redraw' })
+    end
     for _, d in ipairs({ 'h', 'j', 'k', 'l' }) do
         vim.keymap.set('t', '<C-' .. d .. '>', [[<C-\><C-n><C-w>]] .. d,
             { buffer = s.buf, desc = 'Window: move ' .. d })

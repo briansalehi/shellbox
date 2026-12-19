@@ -1,5 +1,5 @@
 {
-  "model": "Gemini Helium (Medium)",
+  "model": "Gemini 4 Hydrogen (Medium)",
   "modelProvider": "gemini",
   "notifications": true,
   "toolPermission": "always-proceed",

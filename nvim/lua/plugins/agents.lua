@@ -608,6 +608,11 @@ local tutor_args = { '--chrome', '--permission-mode', 'default',
 -- no scrollback in the buffer, so it has no markers.
 local claude_markers = { prompt = '^❯ ', reply = '^● ' }
 
+-- With TMUX set, agy wraps its notifications in tmux's passthrough escape. Inside
+-- nvim that reaches nvim's terminal, not tmux, which prints it over the prompt as
+-- "9;Antigravity CLI is ready for input".
+local antigravity_term_env = { TMUX = '', TMUX_PANE = '' }
+
 agents.setup({
     window = { orientation = 'vertical', width_ratio = 0.25, split_ratio = 0.50 },
     pager  = true,
@@ -669,6 +674,8 @@ agents.setup({
         {
             name = 'antigravity',
             cmd = 'agy',
+            env = antigravity_term_env,
+            resize_redraw = true,
             models = antigravity_models,
         },
         -- antigravity's reviewer and tutor, separate agents for the same reasons
@@ -676,11 +683,15 @@ agents.setup({
         {
             name = 'agy-reviewer',
             cmd = 'agy',
+            env = antigravity_term_env,
+            resize_redraw = true,
             models = antigravity_readonly_models('reviewer', readonly_prompt .. '\n\n' .. reviewer_prompt),
         },
         {
             name = 'agy-tutor',
             cmd = 'agy',
+            env = antigravity_term_env,
+            resize_redraw = true,
             models = antigravity_readonly_models('tutor', readonly_prompt .. '\n\n' .. tutor_prompt),
         },
     },

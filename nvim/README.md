@@ -265,7 +265,7 @@ ignored and the toggle stays on. Notify reports on/off.
 | `\ap` | pick or focus a running agent |
 | `\ah` | hide (agent terminal buffer only) |
 | `\as` | pager on / off: at the end of a claude turn, show a final reply taller than the window from its top, in normal mode |
-| `<M-r>` | redraw the terminal (`<C-l>` is not free: `<C-h/j/k/l>` leave the window) |
+| `<M-r>` | redraw the terminal (`<C-l>` is not free: `<C-h/j/k/l>` leave the window); antigravity is redrawn by a resize, because `Ctrl+L` clears its conversation |
 | `<M-h/j/k/l>` | leave the terminal like `<C-h/j/k/l>`, but the agent window keeps scrolling with new output |
 
 The pager (`\as`, on by default, off with `pager = false` in `agents.setup`) keeps a
