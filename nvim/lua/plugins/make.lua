@@ -4,7 +4,7 @@ local make = require('make')
 make.setup({
     make_command = 'make',
     split_size = 10,
-    auto_close_on_success = false,
+    auto_close_on_success = true,
 })
 
 -- <leader>M mirrors <leader>m (CMake) for Make / Autotools / Kbuild projects.

@@ -285,7 +285,9 @@ local function append_output(data)
     for i, chunk in ipairs(data) do
         if i == 1 and #output_lines > 0 then
             output_lines[#output_lines] = output_lines[#output_lines] .. chunk
-        elseif not (i == #data and chunk == '') then
+        else
+            -- keep a trailing '': it means the last line ended, so the next
+            -- batch starts on a new line (:h channel-lines)
             table.insert(output_lines, chunk)
         end
         table.insert(lines, chunk)
@@ -408,6 +410,7 @@ function M.run_cmd(argv, opts)
         on_exit = function(_, code)
             make_job = nil
             vim.schedule(function()
+                if output_lines[#output_lines] == '' then table.remove(output_lines) end
                 last_qf_title = label .. (code == 0 and '' or (' (exit ' .. code .. ')'))
                 vim.fn.setqflist({}, 'r', {
                     title = last_qf_title,
@@ -418,7 +421,7 @@ function M.run_cmd(argv, opts)
                     vim.notify(label .. ' succeeded', vim.log.levels.INFO)
                     if M.opts.auto_close_on_success then
                         local w = find_buf_win(make_buf)
-                        if w then vim.api.nvim_win_close(w, true) end
+                        if w then pcall(vim.api.nvim_win_close, w, true) end
                     end
                 else
                     vim.notify(label .. ' failed (exit ' .. code .. ')', vim.log.levels.ERROR)
