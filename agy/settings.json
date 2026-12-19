@@ -1,0 +1,15 @@
+{
+  "model": "Gemini Helium (Medium)",
+  "modelProvider": "gemini",
+  "notifications": true,
+  "toolPermission": "always-proceed",
+  "trustedWorkspaces": [
+    "/home/brian/projects/linux",
+    "/home/brian/projects/shellbox"
+  ],
+  "usageIndicators": [
+    "context",
+    "quota",
+    "reset"
+  ]
+}

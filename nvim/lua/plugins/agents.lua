@@ -481,18 +481,26 @@ local function antigravity_env()
     return { GEMINI_API_KEY = key }
 end
 
-local function antigravity_models()
+local function antigravity_items(extra_settings)
     local out = {}
     local env = antigravity_env()
+    local settings = env and vim.tbl_extend('force', { modelProvider = 'gemini' }, extra_settings or {})
+        or extra_settings
     for _, line in ipairs(antigravity_listing.lines()) do
         local model, label = line:match('^(%S+)\t%s*(.-)%s*$')
+        local args = { '--model', model }
+        if settings then vim.list_extend(args, { '--settings', vim.json.encode(settings) }) end
         table.insert(out, {
             label = ('%-36s %s'):format(model, label),
-            args  = { '--model', model },
+            args  = args,
             env   = env,
         })
     end
     return out
+end
+
+local function antigravity_models()
+    return antigravity_items()
 end
 
 -- antigravity's reviewer and tutor are custom agents, whose file holds the system
@@ -542,9 +550,8 @@ local function antigravity_readonly_models(role, rules)
             statusLine     = { type = 'command', stack_with_default = true,
                                command = status .. (message and 'settled' or 'ready') },
         }
-        for _, item in ipairs(antigravity_models()) do
-            vim.list_extend(item.args, { '--add-dir', dir, '--agent', 'nvim-' .. role,
-                                         '--settings', vim.json.encode(settings) })
+        for _, item in ipairs(antigravity_items(settings)) do
+            vim.list_extend(item.args, { '--add-dir', dir, '--agent', 'nvim-' .. role })
             if message then vim.list_extend(item.args, { '--prompt-interactive', message }) end
             table.insert(out, item)
         end
@@ -759,7 +766,10 @@ local launch_specs = {
         return opencode_env_for({}, names)
     end },
     cursor   = { family = 'cursor' },
-    antigravity = { family = 'antigravity', env = antigravity_env },
+    antigravity = { family = 'antigravity', env = antigravity_env,
+        env_args = function(env)
+            return env and { '--settings', vim.json.encode({ modelProvider = 'gemini' }) } or {}
+        end },
     ['agy-reviewer'] = { family = 'antigravity', skip = { yolo = true }, picker = true },
     ['agy-tutor']    = { family = 'antigravity', skip = { yolo = true }, picker = true },
 }
@@ -790,6 +800,7 @@ local function direct_opts(agent_name)
     local spec = launch_specs[agent_name]
     local opts = launch_opts(agent_name, spec.base and spec.base())
     opts.env = spec.env and spec.env()
+    if spec.env_args then vim.list_extend(opts.args, spec.env_args(opts.env)) end
     return opts
 end
 
