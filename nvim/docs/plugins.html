@@ -767,6 +767,27 @@
   </section>
 
   <section>
+    <h2>Make / Autotools / Kbuild</h2>
+
+    <div class="plug">
+      <div class="plug-head"><span class="plug-name">lua/make.lua</span><span class="plug-tag">not a plugin</span></div>
+      <p class="why">Async Make, Autotools, and Linux Kbuild runner keyed by project root. Non-interactive commands stream into a bottom output buffer and populate the quickfix list with <code>errorformat</code> on exit; interactive targets (<code>menuconfig</code>, <code>nconfig</code>, <code>oldconfig</code>, &hellip;) automatically run in a terminal split. Keymaps live in <code>lua/plugins/make.lua</code> and mirror <code>\m</code> (CMake) under <code>\M</code>.</p>
+      <dl class="keys">
+        <dt>\Mg</dt><dd>Configure: autotools (<code>./configure</code>, <code>./autogen.sh</code>, <code>autoreconf -fi</code>) or kbuild config targets</dd>
+        <dt>\Mb</dt><dd>Build default or selected target</dd>
+        <dt>\MB</dt><dd>Select target from Makefile rules, presets, or custom input</dd>
+        <dt>\Mf</dt><dd>Build current C/C++/asm file as its <code>.o</code> object target</dd>
+        <dt>\Mr</dt><dd>Run arbitrary Make args/targets (pre-filled with last command)</dd>
+        <dt>\Mt</dt><dd>Test (<code>check</code> for autotools/make, <code>kselftest</code> for kbuild)</dd>
+        <dt>\Mi &middot; \MI</dt><dd>Install / install with prompted <code>PREFIX</code> or <code>DESTDIR</code></dd>
+        <dt>\MC</dt><dd>Clean picker (<code>clean</code>, <code>distclean</code>, <code>mrproper</code>, <code>mostlyclean</code>)</dd>
+        <dt>\Mc</dt><dd>Settings: jobs (<code>-j</code>), build dir (<code>-C</code>), Make vars (<code>ARCH=</code>, <code>O=</code>, &hellip;), <code>./configure</code> args</dd>
+        <dt>\Ms</dt><dd>Stop running Make job</dd>
+        <dt>\Mo</dt><dd>Open output panel</dd>
+        <dt>\Mx</dt><dd>Close output panel and Make&rsquo;s quickfix window</dd>
+      </dl>
+    </div>
+
     <h2>Valgrind</h2>
 
     <div class="plug">

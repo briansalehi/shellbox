@@ -110,6 +110,7 @@ wk.add({
     { '<leader>f', group = 'find' },
     { '<leader>e', group = 'oil' },
     { '<leader>m', group = 'cmake' },
+    { '<leader>M', group = 'make' },
     { '<leader>mp', group = 'preset' },
     { '<leader>mt', group = 'ctest' },
     { '<leader>g', group = 'git' },
