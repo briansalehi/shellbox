@@ -112,7 +112,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 | `conform.nvim` | Formatting via uncrustify for C/C++, `\uf` |
 | `vim-maximizer` | Zoom one split to full screen, `<F3>`. No config |
 | `scratchmath` | Typeset Typst and LaTeX math preview (rendered by a Node process, no `typst` binary needed) next to a small input pane. `typst` and `tex` buffers pick their own language, anything else starts in Typst, and `<Tab>` in normal mode in the input pane switches. `\to` toggles the empty panes, `\tm{motion}` renders a motion (`\tmap`, `\tmiw`), `\tt` the current line, `\tm` in visual mode the selection. `:ScratchMath [open\|close\|toggle\|install\|typst\|latex]`. Needs `node` and `npm` (it installs its own dependencies on first open) and, in tmux, `allow-passthrough` |
-| `flashback.nvim` | Practice Flashback cards in a floating window, installed from fserver at its newest version tag. `\wb` begins a practice, `\wn` records the card as read and shows the next, `\wc` records it and stops, `\wt` hides the card or brings it back, `\ws` stops, `\wo` opens the card in the browser, `\wl` / `\wL` sign in / out. The statusline describes the card while it has focus |
+| `flashback.nvim` | Practice Flashback cards in a floating window, installed from GitHub at its newest version tag. `\wb` begins a practice, `\wn` records the card as read and shows the next, `\wc` records it and stops, `\wt` hides the card or brings it back, `\ws` stops, `\wo` opens the card in the browser, `\wl` / `\wL` sign in / out. The statusline describes the card while it has focus |
 | `bullets.vim`, `vim-livedown` | Markdown list auto-numbering, live browser preview. No config |
 
 ### C/C++ workflow
