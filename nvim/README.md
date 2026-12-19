@@ -259,7 +259,8 @@ ignored and the toggle stays on. Notify reports on/off.
 | `\auc` / `\auy` | cursor continue / yolo toggles |
 | `\agl` | antigravity on its default model |
 | `\agp` | antigravity model picker |
-| `\agr` | antigravity reviewer, not available yet |
+| `\agt` | antigravity tutor, as `\act` |
+| `\agr` | antigravity reviewer, as `\acr` |
 | `\agc` / `\agy` | antigravity continue / yolo toggles |
 | `\ap` | pick or focus a running agent |
 | `\ah` | hide (agent terminal buffer only) |
@@ -354,7 +355,7 @@ working or while you are typing in its terminal. An unsent draft left in its pro
 is submitted together with the next message, because nvim cannot see it. A turn you
 interrupt ends without claude's Stop hook, so saves stay held until its idle
 notification arrives, about a minute later, or until your next prompt finishes.
-Cursor and antigravity have no reviewer or tutor yet, so `\aur` and `\agr` only say so.
+Cursor has no reviewer or tutor yet, so `\aur` only says so.
 
 `\act` starts the tutor, for when you do not know how to do something yet but
 want to write it yourself; the reviewer is for when you know how and want a second
@@ -403,6 +404,17 @@ opencode's default prompt rather than adding to it, and a model-paired prompt fr
 `~/.config/opencode/agent` is not used. The plugin reports `start`, `busy`, `stop`
 with the last reply, and `compact` through `scripts/agent-state.lua`, as claude's
 hooks do. An interrupted opencode turn goes idle at once, so it does not hold saves.
+
+`\agt` and `\agr` are the tutor and reviewer on antigravity, as the agents `agy-tutor`
+and `agy-reviewer`, through antigravity's model picker. Each launch writes a custom
+agent with the role's prompt, and its hooks, to a temporary directory that agy gets
+with `--add-dir`, so nothing is installed and other agy sessions never see them. The
+agent file lists the only tools they have: the reviewer has none that edit files, and a
+hook makes the tutor ask before any edit outside `tutorials/`. Both ask before each
+command, even when agy's own settings approve everything, and never take the yolo
+toggle. `scripts/agy-agent-state.lua` reports their state: agy has no hook that runs
+before the first prompt or after an interrupted turn, so a command on its status line
+says when the session is ready for a save. They have no pager, because agy does not mark where a reply starts.
 
 Opening or toggling an agent lands in insert mode, but nothing re-enters insert on
 `WinEnter`, so leaving with `<C-\><C-n>` and switching windows keeps the scrollback

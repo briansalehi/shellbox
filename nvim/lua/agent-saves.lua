@@ -16,8 +16,9 @@
 -- The message is typed into the agent's terminal, so it must not arrive while
 -- the agent is working: an Enter landing on a permission prompt could answer it.
 -- Claude's hooks, opencode's plugin (scripts/agent-state.ts) and uxg-work's
--- (scripts/uxg-agent-state) report its state through scripts/agent-state.lua, and anything saved in the meantime is held and
--- sent together once the agent is idle.
+-- (scripts/uxg-agent-state) report its state through scripts/agent-state.lua,
+-- antigravity's hooks through scripts/agy-agent-state.lua, and anything saved in
+-- the meantime is held and sent together once the agent is idle.
 
 local agents = require('agents')
 
@@ -53,6 +54,8 @@ local modes = {
     tutor           = mode('tutor'),
     ['oc-reviewer'] = mode('reviewer'),
     ['oc-tutor']    = mode('tutor'),
+    ['agy-reviewer'] = mode('reviewer'),
+    ['agy-tutor']    = mode('tutor'),
 }
 
 local function active(m, root)
@@ -132,16 +135,44 @@ local function report(name, root, message)
         vim.log.levels.WARN)
 end
 
--- Called over RPC by scripts/agent-state.lua. event is 'start', 'idle', 'busy',
--- 'stop' or 'compact'; only 'stop' ends a turn and carries the reply.
+-- Whether a status line report means the session went idle. It does when a new
+-- session first takes input ('ready'), and when a turn that the status line has shown
+-- as working is over without a Stop hook, because you interrupted it. An idle report
+-- before that is a late one, from before the turn.
+local function from_status_line(name, root, event)
+    local m, s = modes[name], agents.session(name, root)
+    if not m or not s then return false end
+    local state = m.states[root]
+    if not state or state.job ~= s.job then return event == 'ready' end
+    if state.value ~= 'busy' then return false end
+    if event == 'working' then state.working = true return false end
+    if not state.working then return false end
+    m.awaiting[root] = nil
+    return true
+end
+
+-- Called over RPC by scripts/agent-state.lua and scripts/agy-agent-state.lua. event
+-- is 'start', 'idle', 'busy', 'stop' or 'compact'; only 'stop' ends a turn and
+-- carries the reply. 'working', 'ready' and 'settled' come from antigravity's status
+-- line, which repeats itself and can lag: see from_status_line.
 function M.on_state(name, root, event, message)
+    if event == 'working' or event == 'ready' or event == 'settled' then
+        if not from_status_line(name, root, event) then return end
+        event = 'idle'
+    end
     if event == 'stop' then agents.turn_ended(name, root) end
     local m = modes[name]
     if not m then return end
     -- a compaction can happen in the middle of a turn, so it says nothing about state
     if event == 'compact' then return end
     local s = agents.session(name, root)
-    m.states[root] = { value = event == 'busy' and 'busy' or 'idle', job = s and s.job }
+    local job, last = s and s.job, m.states[root]
+    m.states[root] = {
+        value   = event == 'busy' and 'busy' or 'idle',
+        job     = job,
+        -- a turn reports busy before every model call
+        working = event == 'busy' and last and last.job == job and last.working or nil,
+    }
     if event == 'busy' then return end
     if event == 'stop' and m.awaiting[root] and type(message) == 'string' then
         report(name, root, message)

@@ -460,7 +460,7 @@ local function cursor_models()
     return out
 end
 
--- antigravity has no system-prompt flag either, so its picker is just --model.
+-- antigravity has no system-prompt flag either, so its plain picker is just --model.
 -- The command prints `<id>\t<Display Name>` rows; requiring the tab drops the rest.
 local antigravity_listing = model_listing({ 'agy', 'models' }, function(lines)
     return vim.tbl_filter(function(line) return line:match('^[%w][%w%.%-_]*\t') ~= nil end, lines)
@@ -493,6 +493,63 @@ local function antigravity_models()
         })
     end
     return out
+end
+
+-- antigravity's reviewer and tutor are custom agents, whose file holds the system
+-- prompt and the only tools they get. agy finds agents and hooks in the .agents
+-- folder of a workspace directory, so each launch writes one to a temporary
+-- directory and passes it with --add-dir: nothing is installed, and no other agy
+-- session sees it.
+local function antigravity_role_dir(role, prompt)
+    local script = vim.fn.stdpath('config') .. '/scripts/agy-agent-state.lua'
+    local function hook(event)
+        return { type = 'command', timeout = 5,
+                 command = ("nvim --clean -l '%s' %s"):format(script, event) }
+    end
+    local tools = { 'read_file', 'run_command', 'search_web' }
+    local hooks = { PreInvocation = { hook('busy') }, Stop = { hook('stop') } }
+    if role == 'tutor' then
+        vim.list_extend(tools, { 'edit_file', 'write_file' })
+        hooks.PreToolUse = { { matcher = 'edit_file|write_file', hooks = { hook('gate') } } }
+    end
+
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir .. '/.agents/agents', 'p')
+    vim.fn.writefile({ vim.json.encode({ ['nvim-state'] = hooks }) }, dir .. '/.agents/hooks.json')
+    vim.fn.writefile(vim.list_extend({
+        '---',
+        'name: nvim-' .. role,
+        'description: ' .. role .. ', set up by nvim',
+        'mainAgent: true',
+        'subagent: false',
+        'tools: [' .. table.concat(tools, ', ') .. ']',
+        '---',
+    }, vim.split(prompt, '\n')), dir .. '/.agents/agents/nvim-' .. role .. '.md')
+    return dir, ("nvim --clean -l '%s' "):format(script)
+end
+
+-- The user's settings may approve every tool call, so these sessions go back to
+-- asking before each command. The status line reports when a session takes input;
+-- with a first message it must not do so before that message's turn.
+local function antigravity_readonly_models(role, rules)
+    return function(goal)
+        local out = {}
+        local message = role == 'tutor' and goal_message(goal)
+        local dir, status = antigravity_role_dir(role, role == 'tutor' and rules or with_goal(rules, goal))
+        local settings = {
+            toolPermission = 'request-review',
+            agentMode      = '',
+            statusLine     = { type = 'command', stack_with_default = true,
+                               command = status .. (message and 'settled' or 'ready') },
+        }
+        for _, item in ipairs(antigravity_models()) do
+            vim.list_extend(item.args, { '--add-dir', dir, '--agent', 'nvim-' .. role,
+                                         '--settings', vim.json.encode(settings) })
+            if message then vim.list_extend(item.args, { '--prompt-interactive', message }) end
+            table.insert(out, item)
+        end
+        return out
+    end
 end
 
 -- opencode splits $VISUAL on spaces and runs it without a shell
@@ -607,6 +664,18 @@ agents.setup({
             cmd = 'agy',
             models = antigravity_models,
         },
+        -- antigravity's reviewer and tutor, separate agents for the same reasons
+        -- as claude's reviewer and tutor
+        {
+            name = 'agy-reviewer',
+            cmd = 'agy',
+            models = antigravity_readonly_models('reviewer', readonly_prompt .. '\n\n' .. reviewer_prompt),
+        },
+        {
+            name = 'agy-tutor',
+            cmd = 'agy',
+            models = antigravity_readonly_models('tutor', readonly_prompt .. '\n\n' .. tutor_prompt),
+        },
     },
 })
 
@@ -614,7 +683,7 @@ agents.setup({
 -- every family: l launch, p picker, r review, t tutor, c continue. Modifier toggles (continue /
 -- verbose / yolo) are per family and only bound where the CLI supports them; they
 -- compose into the next launch. Every toggle switches off once a launch has used
--- it. Review and tutor work for claude and opencode, see
+-- it. Review and tutor work for claude, opencode and antigravity, see
 -- lua/agent-saves.lua.
 local families = {
     claude = {
@@ -691,6 +760,8 @@ local launch_specs = {
     end },
     cursor   = { family = 'cursor' },
     antigravity = { family = 'antigravity', env = antigravity_env },
+    ['agy-reviewer'] = { family = 'antigravity', skip = { yolo = true }, picker = true },
+    ['agy-tutor']    = { family = 'antigravity', skip = { yolo = true }, picker = true },
 }
 
 local one_shot = { 'continue', 'verbose', 'yolo' }
@@ -834,6 +905,8 @@ local role_starts = {
     ['oc-reviewer'] = toggle_review('oc-reviewer'),
     tutor           = toggle_tutor('tutor'),
     ['oc-tutor']    = toggle_tutor('oc-tutor'),
+    ['agy-reviewer'] = toggle_review('agy-reviewer'),
+    ['agy-tutor']    = toggle_tutor('agy-tutor'),
 }
 
 -- what <leader>ap runs for an agent that is not running yet
@@ -880,10 +953,11 @@ map('<leader>aur', review_unsupported('cursor'),            'Agent: cursor revie
 map('<leader>auc', toggle_mod('cursor', 'continue'),        'Agent: cursor continue')
 map('<leader>auy', toggle_mod('cursor', 'yolo'),            'Agent: cursor yolo')
 
--- antigravity: bare / picker / review + continue, yolo (no verbose)
+-- antigravity: bare / picker / tutor / review + continue, yolo (no verbose)
 map('<leader>agl', launch('antigravity'),                   'Agent: antigravity')
 map('<leader>agp', launch_picker('antigravity'),            'Agent: antigravity model')
-map('<leader>agr', review_unsupported('antigravity'),       'Agent: antigravity reviewer')
+map('<leader>agt', toggle_tutor('agy-tutor'),               'Agent: antigravity tutor (guides on save)')
+map('<leader>agr', toggle_review('agy-reviewer'),           'Agent: antigravity reviewer (pair on save)')
 map('<leader>agc', toggle_mod('antigravity', 'continue'),   'Agent: antigravity continue')
 map('<leader>agy', toggle_mod('antigravity', 'yolo'),       'Agent: antigravity yolo')
 
