@@ -460,6 +460,41 @@ local function cursor_models()
     return out
 end
 
+-- antigravity has no system-prompt flag either, so its picker is just --model.
+-- The command prints `<id>\t<Display Name>` rows; requiring the tab drops the rest.
+local antigravity_listing = model_listing({ 'agy', 'models' }, function(lines)
+    return vim.tbl_filter(function(line) return line:match('^[%w][%w%.%-_]*\t') ~= nil end, lines)
+end)
+
+-- The agy function in bash/bashrc takes the API key from the secret store, but
+-- jobstart runs the binary without a shell, so the same lookup is done here at
+-- launch. The key goes in through the environment, never through the argv.
+local function antigravity_env()
+    if vim.fn.executable('secret-tool') ~= 1 then return nil end
+    local result = vim.system({ 'secret-tool', 'lookup', 'service', 'gemini-api', 'key', 'api' },
+        { text = true }):wait()
+    local key = vim.trim(result.stdout or '')
+    if result.code ~= 0 or key == '' then
+        vim.notify('agents: no gemini-api key in the secret store', vim.log.levels.WARN)
+        return nil
+    end
+    return { GEMINI_API_KEY = key }
+end
+
+local function antigravity_models()
+    local out = {}
+    local env = antigravity_env()
+    for _, line in ipairs(antigravity_listing.lines()) do
+        local model, label = line:match('^(%S+)\t%s*(.-)%s*$')
+        table.insert(out, {
+            label = ('%-36s %s'):format(model, label),
+            args  = { '--model', model },
+            env   = env,
+        })
+    end
+    return out
+end
+
 -- opencode splits $VISUAL on spaces and runs it without a shell
 local opencode_visual = 'nvim --clean -l ' .. vim.fn.stdpath('config') .. '/scripts/remote-edit.lua'
 
@@ -567,6 +602,11 @@ agents.setup({
             cmd = 'cursor-agent',
             models = cursor_models,
         },
+        {
+            name = 'antigravity',
+            cmd = 'agy',
+            models = antigravity_models,
+        },
     },
 })
 
@@ -595,6 +635,13 @@ local families = {
         mods = {
             continue = { '--continue' },
             yolo     = { '--yolo' },
+        },
+        state = { continue = false, yolo = false },
+    },
+    antigravity = {
+        mods = {
+            continue = { '--continue' },
+            yolo     = { '--dangerously-skip-permissions' },
         },
         state = { continue = false, yolo = false },
     },
@@ -643,6 +690,7 @@ local launch_specs = {
         return opencode_env_for({}, names)
     end },
     cursor   = { family = 'cursor' },
+    antigravity = { family = 'antigravity', env = antigravity_env },
 }
 
 local one_shot = { 'continue', 'verbose', 'yolo' }
@@ -805,6 +853,7 @@ vim.api.nvim_create_autocmd('VimEnter', {
         if #vim.api.nvim_list_uis() == 0 then return end
         opencode_listing.start()
         uxg_listing.start()
+        antigravity_listing.start()
     end,
 })
 
@@ -830,6 +879,13 @@ map('<leader>aup', launch_picker('cursor'),                 'Agent: cursor model
 map('<leader>aur', review_unsupported('cursor'),            'Agent: cursor reviewer')
 map('<leader>auc', toggle_mod('cursor', 'continue'),        'Agent: cursor continue')
 map('<leader>auy', toggle_mod('cursor', 'yolo'),            'Agent: cursor yolo')
+
+-- antigravity: bare / picker / review + continue, yolo (no verbose)
+map('<leader>agl', launch('antigravity'),                   'Agent: antigravity')
+map('<leader>agp', launch_picker('antigravity'),            'Agent: antigravity model')
+map('<leader>agr', review_unsupported('antigravity'),       'Agent: antigravity reviewer')
+map('<leader>agc', toggle_mod('antigravity', 'continue'),   'Agent: antigravity continue')
+map('<leader>agy', toggle_mod('antigravity', 'yolo'),       'Agent: antigravity yolo')
 
 map('<leader>ap', function() agents.pick({ launch = start_from_pick }) end,
     'Agent: pick or focus')

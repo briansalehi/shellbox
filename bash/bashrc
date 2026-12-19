@@ -144,3 +144,12 @@ fi
 
 alias poweroff="(sleep 0.5 && poweroff); kill $(pgrep tmux | xargs)"
 alias reboot="(sleep 0.5 && reboot); kill $(pgrep tmux | xargs)"
+
+# secure antigravity wrapper
+agy() {
+  GEMINI_API_KEY="$(secret-tool lookup service gemini-api key api)" command agy "$@"
+}
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/hsalehipour/.local/bin:$PATH"

@@ -231,9 +231,10 @@ width (or a 50% bottom split with `orientation = 'horizontal'`), keyed by
 repository. `lua/plugins/agents.lua` holds the agent table and the keymaps; adding
 one is a new entry plus a `map(...)` line.
 
-Keys are family-first: `\a` → family (`c` claude, `o` opencode, `u` cursor) →
+Keys are family-first: `\a` → family (`c` claude, `o` opencode, `u` cursor,
+`g` antigravity) →
 action, with the same action letters in every family: `l` launch, `p` model picker,
-`r` review, `t` tutor, `c` continue. `\ac` / `\ao` / `\au` are which-key groups only. Modifier toggles
+`r` review, `t` tutor, `c` continue. `\ac` / `\ao` / `\au` / `\ag` are which-key groups only. Modifier toggles
 (continue / verbose / yolo) are per family and only exist where that CLI supports
 them; they compose into the next launch, including one started from `\ap`. Every
 toggle switches off once a launch has used it. A toggle
@@ -256,6 +257,10 @@ ignored and the toggle stays on. Notify reports on/off.
 | `\aup` | cursor model picker |
 | `\aur` | cursor reviewer, not available yet |
 | `\auc` / `\auy` | cursor continue / yolo toggles |
+| `\agl` | antigravity on its default model |
+| `\agp` | antigravity model picker |
+| `\agr` | antigravity reviewer, not available yet |
+| `\agc` / `\agy` | antigravity continue / yolo toggles |
 | `\ap` | pick or focus a running agent |
 | `\ah` | hide (agent terminal buffer only) |
 | `\as` | pager on / off: at the end of a claude turn, show a final reply taller than the window from its top, in normal mode |
@@ -309,7 +314,11 @@ then quits opencode and closes the window. Cursor lists
 what `cursor-agent --list-models` reports (cached the same way, and it exits
 non-zero until `cursor-agent login` has run) and launches `--model <name>` with
 nothing else: cursor takes its instructions from `.cursor/rules` and `AGENTS.md`,
-so it has no prompt flag to pair with a model.
+so it has no prompt flag to pair with a model. Antigravity (`agy`) is the same: it
+lists what `agy models` reports, read in the background from startup like opencode's,
+and launches `--model <name>` with nothing else. Each launch reads `GEMINI_API_KEY`
+from the secret store with `secret-tool`, as the `agy` function in `bash/bashrc`
+does, because nvim starts the binary without a shell and never sees that function.
 
 The opencode picker also lists what `uxg-work models` reports, marked `[uxg-work]`.
 `uxg-work` is the company's build of opencode, from the `uxg-work-cli` package, and
@@ -345,7 +354,7 @@ working or while you are typing in its terminal. An unsent draft left in its pro
 is submitted together with the next message, because nvim cannot see it. A turn you
 interrupt ends without claude's Stop hook, so saves stay held until its idle
 notification arrives, about a minute later, or until your next prompt finishes.
-Cursor has no reviewer or tutor yet, so `\aur` only says so.
+Cursor and antigravity have no reviewer or tutor yet, so `\aur` and `\agr` only say so.
 
 `\act` starts the tutor, for when you do not know how to do something yet but
 want to write it yourself; the reviewer is for when you know how and want a second

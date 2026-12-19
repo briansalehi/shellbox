@@ -121,6 +121,7 @@ wk.add({
     { '<leader>ac', group = 'claude' },
     { '<leader>ao', group = 'opencode' },
     { '<leader>au', group = 'cursor' },
+    { '<leader>ag', group = 'antigravity' },
     { '<leader>r', group = 'refactor' },
     { '<leader>x', group = 'trouble' },
     { '<leader>q', group = 'quickfix' },
