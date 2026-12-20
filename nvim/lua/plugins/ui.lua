@@ -25,6 +25,11 @@ end
 
 notify.setup({
     timeout = 8000, -- ms, the default is 5000
+    -- keep popups out of window navigation (<C-w>w, <C-w>p, mouse clicks), so
+    -- moving between windows never lands the cursor on a notification
+    on_open = function(win)
+        vim.api.nvim_win_set_config(win, { focusable = false })
+    end,
     -- the default look, wrapped to half the screen. The wrapped-* renderers that
     -- ship with the plugin cut by bytes, through words and multibyte characters.
     render = function(bufnr, notif, highlights, config)
