@@ -1,6 +1,7 @@
--- State reporter and edit gate for antigravity's reviewer and tutor: `nvim --clean
--- -l agy-agent-state.lua <event>`, run by the hooks and the status line that
--- lua/plugins/agents.lua sets up for those sessions only.
+-- State reporter for antigravity, and edit gate for its tutor: `nvim --clean -l
+-- agy-agent-state.lua <event>`, run by the hooks and the status line that
+-- lua/plugins/agents.lua sets up for sessions started from nvim. A plain antigravity
+-- session has only the stop hook, for the pager.
 --
 --   ready   status line. Reports 'working' while a turn runs and 'ready' when the
 --           session takes input. agy's SessionStart hook runs only at the first
@@ -49,6 +50,11 @@ if event == 'ready' or event == 'settled' then
     elseif input.agent_state ~= 'idle' or (input.session_id or '') == '' then
         finish()
     end
+end
+
+-- a subagent finishing does not end the turn
+if event == 'stop' and input.rootConversationId and input.conversationId ~= input.rootConversationId then
+    finish()
 end
 
 local message

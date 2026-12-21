@@ -509,17 +509,27 @@ local function antigravity_models()
     return antigravity_items()
 end
 
+-- agy finds hooks and agents in the .agents folder of a workspace directory, so they
+-- are written to a temporary one that is passed with --add-dir: nothing is installed,
+-- and agy sessions started outside nvim never see them.
+local antigravity_script = vim.fn.stdpath('config') .. '/scripts/agy-agent-state.lua'
+
+local function antigravity_hook(event)
+    return { type = 'command', timeout = 5,
+             command = ("nvim --clean -l '%s' %s"):format(antigravity_script, event) }
+end
+
+local function antigravity_hook_dir(hooks)
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir .. '/.agents', 'p')
+    vim.fn.writefile({ vim.json.encode({ ['nvim-state'] = hooks }) }, dir .. '/.agents/hooks.json')
+    return dir
+end
+
 -- antigravity's reviewer and tutor are custom agents, whose file holds the system
--- prompt and the only tools they get. agy finds agents and hooks in the .agents
--- folder of a workspace directory, so each launch writes one to a temporary
--- directory and passes it with --add-dir: nothing is installed, and no other agy
--- session sees it.
+-- prompt and the only tools they get. Each launch writes its own.
 local function antigravity_role_dir(role, prompt)
-    local script = vim.fn.stdpath('config') .. '/scripts/agy-agent-state.lua'
-    local function hook(event)
-        return { type = 'command', timeout = 5,
-                 command = ("nvim --clean -l '%s' %s"):format(script, event) }
-    end
+    local hook = antigravity_hook
     local tools = { 'read_file', 'run_command', 'search_web' }
     local hooks = { PreInvocation = { hook('busy') }, Stop = { hook('stop') } }
     if role == 'tutor' then
@@ -527,9 +537,8 @@ local function antigravity_role_dir(role, prompt)
         hooks.PreToolUse = { { matcher = 'edit_file|write_file', hooks = { hook('gate') } } }
     end
 
-    local dir = vim.fn.tempname()
+    local dir = antigravity_hook_dir(hooks)
     vim.fn.mkdir(dir .. '/.agents/agents', 'p')
-    vim.fn.writefile({ vim.json.encode({ ['nvim-state'] = hooks }) }, dir .. '/.agents/hooks.json')
     vim.fn.writefile(vim.list_extend({
         '---',
         'name: nvim-' .. role,
@@ -539,7 +548,7 @@ local function antigravity_role_dir(role, prompt)
         'tools: [' .. table.concat(tools, ', ') .. ']',
         '---',
     }, vim.split(prompt, '\n')), dir .. '/.agents/agents/nvim-' .. role .. '.md')
-    return dir, ("nvim --clean -l '%s' "):format(script)
+    return dir, ("nvim --clean -l '%s' "):format(antigravity_script)
 end
 
 -- The user's settings may approve every tool call, so these sessions go back to
@@ -614,6 +623,11 @@ local tutor_args = { '--chrome', '--permission-mode', 'default',
 -- no scrollback in the buffer, so it has no markers.
 local claude_markers = { prompt = '^❯ ', reply = '^● ' }
 
+-- agy echoes each prompt on a line starting with > and does not mark its replies, only
+-- the steps before them: ● for a tool call and ▸ for a thought. Replies are indented,
+-- so these never match inside one.
+local antigravity_markers = { prompt = '^>', steps = { '^●', '^▸' } }
+
 -- With TMUX set, agy wraps its notifications in tmux's passthrough escape. Inside
 -- nvim that reaches nvim's terminal, not tmux, which prints it over the prompt as
 -- "9;Antigravity CLI is ready for input".
@@ -680,6 +694,9 @@ agents.setup({
         {
             name = 'antigravity',
             cmd = 'agy',
+            -- the hook tells lua/agents.lua when a turn ends, for the pager
+            args = { '--add-dir', antigravity_hook_dir({ Stop = { antigravity_hook('stop') } }) },
+            markers = antigravity_markers,
             env = antigravity_term_env,
             resize_redraw = true,
             models = antigravity_models,
@@ -689,6 +706,7 @@ agents.setup({
         {
             name = 'agy-reviewer',
             cmd = 'agy',
+            markers = antigravity_markers,
             env = antigravity_term_env,
             resize_redraw = true,
             models = antigravity_readonly_models('reviewer', readonly_prompt .. '\n\n' .. reviewer_prompt),
@@ -696,6 +714,7 @@ agents.setup({
         {
             name = 'agy-tutor',
             cmd = 'agy',
+            markers = antigravity_markers,
             env = antigravity_term_env,
             resize_redraw = true,
             models = antigravity_readonly_models('tutor', readonly_prompt .. '\n\n' .. tutor_prompt),

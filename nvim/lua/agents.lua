@@ -316,13 +316,42 @@ end
 
 --- pager ----------------------------------------------------------------------
 
+-- The top of an unmarked final reply: the first text below the last step (a tool call
+-- or a thought) of the turn, or below your prompt when there was no step. Your prompt
+-- is the second prompt marker from the end, the last one is the input box.
+local function reply_line_after(lines, markers)
+    local step, input
+    for i = #lines, 1, -1 do
+        if lines[i]:find(markers.prompt) then
+            if input then
+                -- without a step the prompt stays in view, as it can span several lines
+                if not step then return i end
+                for j = step + 1, input - 1 do
+                    if lines[j]:find('^─') then break end
+                    if lines[j]:find('%S') then return j end
+                end
+                return i
+            end
+            input = i
+        elseif input and not step then
+            for _, marker in ipairs(markers.steps) do
+                if lines[i]:find(marker) then step = i end
+            end
+        end
+    end
+    return nil
+end
+
 -- The top of the final reply: the last reply marker below the line that echoes
 -- your prompt, or that line when the turn wrote no reply. The input box carries the
 -- prompt marker too, right under a rule, so a marker line under a rule is skipped.
 -- Tool calls carry the reply marker as well, but they all come before the reply.
+-- An agent that does not mark its replies gives the markers of what comes before one
+-- instead, see reply_line_after().
 local function reply_line(s)
     local markers = s.agent.markers
     local lines = vim.api.nvim_buf_get_lines(s.buf, 0, -1, false)
+    if markers.steps then return reply_line_after(lines, markers) end
     local reply
     for i = #lines, 2, -1 do
         if lines[i]:find(markers.prompt) and not lines[i - 1]:find('^─') then
@@ -507,7 +536,7 @@ function M.pick_model(name, opts)
     }, function(choice) if choice then go(choice) end end)
 end
 
--- Called by lua/agent-saves.lua when claude's Stop hook says a turn ended.
+-- Called by lua/agent-saves.lua when an agent's Stop hook says a turn ended.
 function M.turn_ended(name, root)
     local s = M.session(name, root)
     if not (M.config.pager and s and s.agent.markers) then return end

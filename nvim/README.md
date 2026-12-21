@@ -265,7 +265,7 @@ ignored and the toggle stays on. Notify reports on/off.
 | `\agc` / `\agy` | antigravity continue / yolo toggles |
 | `\ap` | pick or focus a running agent |
 | `\ah` | hide (agent terminal buffer only) |
-| `\as` | pager on / off: at the end of a claude turn, show a final reply taller than the window from its top, in normal mode |
+| `\as` | pager on / off: at the end of a claude or antigravity turn, show a final reply taller than the window from its top, in normal mode |
 | `<M-r>` | redraw the terminal (`<C-l>` is not free: `<C-h/j/k/l>` leave the window); antigravity is redrawn by a resize, because `Ctrl+L` clears its conversation |
 | `<M-h/j/k/l>` | leave the terminal like `<C-h/j/k/l>`, but the agent window keeps scrolling with new output |
 
@@ -280,6 +280,12 @@ top of the reply, or one you scrolled back in, stays as it is. Scroll the reply 
 usual and press `i` to type again. The view moves only at the end of a turn,
 because claude can redraw its whole screen while it streams and leave stale copies
 in the scrollback. Opencode keeps no scrollback in the buffer, so it has no pager.
+
+The three antigravity agents have the pager too, through agy's `Stop` hook and
+`scripts/agy-agent-state.lua`. Agy does not mark where a reply starts, so the top is the
+first text after the last tool call (`●`) or thought (`▸`) of the turn, or the line
+echoing your prompt (`> ...`) when the turn had neither. Plain antigravity gets the
+hook from a temporary directory passed with `--add-dir`, like the tutor and reviewer below.
 
 Model pickers are per-agent, because each agent takes a system prompt through
 different flags and must never be offered each other's models. Claude lists its
@@ -415,7 +421,7 @@ hook makes the tutor ask before any edit outside `tutorials/`. Both ask before e
 command, even when agy's own settings approve everything, and never take the yolo
 toggle. `scripts/agy-agent-state.lua` reports their state: agy has no hook that runs
 before the first prompt or after an interrupted turn, so a command on its status line
-says when the session is ready for a save. They have no pager, because agy does not mark where a reply starts.
+says when the session is ready for a save.
 
 Opening or toggling an agent lands in insert mode, but nothing re-enters insert on
 `WinEnter`, so leaving with `<C-\><C-n>` and switching windows keeps the scrollback
