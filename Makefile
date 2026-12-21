@@ -24,7 +24,7 @@ configs := $(sort $(patsubst config_%,%,$(filter config_%,$(.VARIABLES))))
 .PHONY: help all remove test scripts aliases services skills configs $(configs) script_notice alias_notice service_notice skill_notice config_notice
 
 # $(call list,<title>,<targets>)
-list = tput setaf 2; tput bold; echo "$(1):"; tput sgr0; tput setaf 3; echo $(2) | tr ' ' '\n' | column; tput sgr0; echo
+list = echo "$(1):"; echo $(2) | tr ' ' '\n' | column; echo
 
 help:
 	@$(call list,Groups,all scripts aliases services skills configs test)
@@ -33,10 +33,7 @@ help:
 	@$(call list,Services,$(services))
 	@$(call list,Skills,$(skills))
 	@$(call list,Configs,$(configs))
-	@tput setaf 6
-	@tput bold
 	@echo "make <target>"
-	@tput sgr0
 	@echo
 
 all: $(scripts) $(aliases) $(services) $(skills) script_notice alias_notice
@@ -83,57 +80,37 @@ $(configs): config_notice
 	done
 
 script_notice:
-	@tput setaf 3
-	@tput bold
 	@echo 'Add `/usr/local/bin` to your PATH:'
 	@echo
-	@tput setaf 6
 	@echo 'include_path /usr/local/bin'
-	@tput sgr0
 	@echo
 
 alias_notice:
-	@tput setaf 3
-	@tput bold
 	@echo 'Add the following line in your `~/.bashrc` file:'
 	@echo
-	@tput setaf 6
 	@echo 'for tool in ~/.bash_tools/*; do source $$tool; done'
-	@tput sgr0
 	@echo
 
 skill_notice:
-	@tput setaf 3
-	@tput bold
 	@echo 'Skills are symlinked into `~/.claude/skills`, so edits here are live.'
 	@echo 'List them from a session with:'
 	@echo
-	@tput setaf 6
 	@echo '/skills'
-	@tput sgr0
 	@echo
 
 config_notice:
-	@tput setaf 3
-	@tput bold
 	@echo 'Configs are symlinked into your home directory, so edits here are live.'
 	@echo 'After linking gnupg or bat, run:'
 	@echo
-	@tput setaf 6
 	@echo 'gpgconf --reload gpg-agent'
 	@echo 'bat cache --build'
-	@tput sgr0
 	@echo
 
 service_notice:
-	@tput setaf 3
-	@tput bold
 	@echo 'Reload systemd configuration and enable your services:'
 	@echo
-	@tput setaf 6
 	@echo 'sudo systemctl daemon-reload'
 	@echo 'sudo systemctl enable --now <service>'
-	@tput sgr0
 	@echo
 
 test:
