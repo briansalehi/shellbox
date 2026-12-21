@@ -10,7 +10,7 @@ directory uses is the key to working here:
 
 1. **`make`-installed** (`scripts/`, `aliases/`, `services/` + `systemd/`) — copied into place.
 2. **Symlink-deployed** (`bash/`, `nvim/`, `tmux/`, `mutt/`, `msmtp/`, `ssh/`, `llvm/`, `gnupg/`,
-   `git/`, `bat/`, `models/`, `opencode/`, `kitty/`) — the
+   `git/`, `bat/`, `models/`, `opencode/`, `kitty/`, `iamb/`) — the
    home-directory config path is a symlink back into this repo, so **editing a file here edits
    the live config directly**. E.g. `~/.bashrc → bash/bashrc`, `~/.config/nvim → nvim/`,
    `~/.tmux.conf → tmux/tmux.conf`, `~/.gnupg/gpg-agent.conf → gnupg/gpg-agent.conf` (only that
@@ -92,7 +92,7 @@ up any new file in those directories automatically. A new `service` must ship a 
   the local WiFi diagnostics that go with it — the script is deliberately read-only, do not add
   settings writes to it).
 - **`mutt/`, `msmtp/`** — neomutt + msmtp mail config (build/config flags for neomutt are in the
-  README). Note `~/.config/mutt` may point at a sibling `shellbox-work` repo, not this one.
+  README).
 
 ## Notes
 
