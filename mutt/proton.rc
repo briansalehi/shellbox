@@ -1,5 +1,6 @@
 set realname = 'Brian Salehi'
 set from = 'briansalehi@proton.me'
+unset imap_authenticators
 set imap_user = 'briansalehi@proton.me'
 set smtp_url = 'smtp://127.0.0.1:1025'
 set smtp_user = 'briansalehi@proton.me'

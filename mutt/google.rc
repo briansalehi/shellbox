@@ -1,4 +1,5 @@
 set from = 'salehibrian@gmail.com'
+unset imap_authenticators
 set imap_user = 'salehibrian@gmail.com'
 set smtp_user = 'salehibrian@gmail.com'
 set realname = 'Brian Salehi'

@@ -17,6 +17,7 @@ mailboxes +Inbox +Drafts +"Sent Items" +"Deleted Items" +"Junk Email" +Notes +Ar
 timeout-hook 'source "~/.config/mutt/imap-reconnect |"'
 
 # SMTP
+unset smtp_url
 set sendmail = '/usr/bin/msmtp'
 set ssl_force_tls = yes
 set ssl_starttls = yes
