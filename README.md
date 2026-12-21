@@ -572,6 +572,28 @@ wget https://proton.me/download/bridge/protonmail-bridge-3.22.0-1.x86_64.rpm
 sudo dnf install ./protonmail-bridge-3.22.0-1.x86_64.rpm
 ```
 
+### Gemini API Key
+
+Antigravity (`agy`) needs `GEMINI_API_KEY`, because `agy/settings.json` sets `modelProvider` to `gemini`. The key is kept in the login keyring, never in this repository. Store it with `secret-tool` (package `libsecret`), which prompts for the key so it stays out of the shell history:
+
+```sh
+secret-tool store --label="Gemini API Key" service gemini-api key api
+```
+
+Run the same command again to replace the key. To check that it is stored without printing it:
+
+```sh
+secret-tool lookup service gemini-api key api >/dev/null && echo stored
+```
+
+To delete it:
+
+```sh
+secret-tool clear service gemini-api key api
+```
+
+The `agy` function in `bash/bashrc` and `nvim/lua/plugins/agents.lua` both look the key up by the attributes `service gemini-api key api`, so change them there too if they ever change.
+
 ### Neomutt Dependencies
 
 ```sh

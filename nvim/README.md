@@ -318,7 +318,7 @@ non-zero until `cursor-agent login` has run) and launches `--model <name>` with
 nothing else: cursor takes its instructions from `.cursor/rules` and `AGENTS.md`,
 so it has no prompt flag to pair with a model. Antigravity (`agy`) is the same: it
 lists what `agy models` reports, read in the background from startup like opencode's,
-and launches `--model <name>` with nothing else. Each launch reads `GEMINI_API_KEY`
+and launches `--model <name>` with nothing else. The listing and each launch read `GEMINI_API_KEY`
 from the secret store with `secret-tool`, as the `agy` function in `bash/bashrc`
 does, because nvim starts the binary without a shell and never sees that function.
 

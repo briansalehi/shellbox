@@ -264,13 +264,14 @@ end
 -- A model listing that takes seconds, so it runs in the background from startup.
 -- start() launches it once. lines() waits only for what is still running, and
 -- returns what parse() made of the output; a failed or empty run is not kept, so
--- the next call runs it again.
-local function model_listing(argv, parse)
+-- the next call runs it again. launch is the argv to run when it differs from the
+-- command named by argv, such as a shell that sets up its environment first.
+local function model_listing(argv, parse, launch)
     local job, cache
 
     local function start()
         if job or cache or vim.fn.executable(argv[1]) ~= 1 then return end
-        job = vim.system(argv, { text = true })
+        job = vim.system(launch or argv, { text = true })
     end
 
     local function lines()
@@ -462,9 +463,14 @@ end
 
 -- antigravity has no system-prompt flag either, so its plain picker is just --model.
 -- The command prints `<id>\t<Display Name>` rows; requiring the tab drops the rest.
+-- With modelProvider set to gemini in agy's settings, listing needs the API key too.
+-- The shell looks it up, so a slow or locked secret store does not hold up startup.
 local antigravity_listing = model_listing({ 'agy', 'models' }, function(lines)
     return vim.tbl_filter(function(line) return line:match('^[%w][%w%.%-_]*\t') ~= nil end, lines)
-end)
+end, { 'sh', '-c', [[
+    key=$(secret-tool lookup service gemini-api key api 2>/dev/null) && export GEMINI_API_KEY="$key"
+    exec agy models
+]] })
 
 -- The agy function in bash/bashrc takes the API key from the secret store, but
 -- jobstart runs the binary without a shell, so the same lookup is done here at
