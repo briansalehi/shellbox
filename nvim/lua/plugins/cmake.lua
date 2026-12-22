@@ -262,6 +262,46 @@ vim.keymap.set('n', '<leader>mG', function()
 end, { desc = 'CMake: select generator + build type + configure' })
 map('<leader>mc', 'CMakeSettings',           'CMake: settings')
 
+-- cmake-tools applies its settings window on every text change and again on
+-- leaving it. Drop those autocmds so that only :w applies the buffer, which also
+-- makes :q refuse to drop unwritten edits. Target settings share this window.
+local window = require('cmake-tools.window')
+local window_open = window.open
+window.open = function()
+    window_open()
+    local buf = window.bufh
+    for _, au in ipairs(vim.api.nvim_get_autocmds({ buffer = buf })) do
+        local source = au.callback and type(au.callback) == 'function'
+            and debug.getinfo(au.callback, 'S').source
+        if source and vim.endswith(source, 'cmake-tools/window.lua') then
+            vim.api.nvim_del_autocmd(au.id)
+        end
+    end
+    vim.api.nvim_create_autocmd('BufWriteCmd', {
+        buffer = buf,
+        callback = function()
+            -- the plugin silently ignores what it cannot evaluate
+            local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, true), '\n')
+            local chunk, err = loadstring(text)
+            local ok, value = false, err
+            if chunk then ok, value = pcall(chunk) end
+            if not ok or type(value) ~= 'table' then
+                vim.notify('CMake: settings not saved: ' ..
+                    (ok and 'must return a table' or tostring(value)), vim.log.levels.ERROR)
+                return
+            end
+            window.save()
+            -- only the base settings set on_exit, to follow a new build_dir
+            window.exit()
+            vim.bo[buf].modified = false
+        end,
+    })
+    -- the plugin's q and Esc force the window closed
+    for _, key in ipairs({ 'q', '<Esc>' }) do
+        vim.keymap.set('n', key, '<cmd>quit<cr>', { silent = true, buffer = buf })
+    end
+end
+
 -- CMakeSettings above edits cmake-tools' own settings; the project's cache is a
 -- separate thing and nothing in the plugin lists it. `cmake -LH` is that listing,
 -- -N keeps it from reconfiguring behind your back, and the help text for each
