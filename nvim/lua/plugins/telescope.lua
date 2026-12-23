@@ -6,6 +6,8 @@ require('telescope').setup({
       -- in the buffers picker
       find_files = {
           hidden = true,
+          -- without this the finder skips symlinks, e.g. a linked CLAUDE.md
+          follow = true,
           file_ignore_patterns = { 'build/', '.git/', '.idea/' },
       },
       buffers = {
