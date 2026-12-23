@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Status line for claude: context used, then quota used and when it resets for
+# the 5 hour and the 7 day windows, like antigravity's usageIndicators.
+# Set as "statusLine" in ~/.claude/settings.json; claude passes JSON on stdin.
+# The rate limits exist only for subscribers and after the first response.
+
+jq -r '
+    def pct: if . == null then empty else "\(. | round)%" end;
+    def at: strflocaltime("%H:%M");
+    def day: strflocaltime("%a %H:%M");
+    def window(name; fmt): if . == null then empty
+        else "\(name) \(.used_percentage | pct) resets \(.resets_at | fmt)" end;
+    [
+        (.context_window.used_percentage | if . == null then empty else "ctx \(pct)" end),
+        (.rate_limits.five_hour | window("5h"; at)),
+        (.rate_limits.seven_day | window("7d"; day))
+    ] | join(" · ")
+'
