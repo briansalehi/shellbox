@@ -14,9 +14,10 @@ function clip() {
     elif [ $# -eq 0 ]
     then
         # read from standard input
-        local content=$(< /dev/stdin)
+        local content
+        content=$(< /dev/stdin)
 
-        if [ $(wc -l <<< "$content") -gt 1 ]
+        if [ "$(wc -l <<< "$content")" -gt 1 ]
         then
             # multi-line input will be untouched
             xclip -select clipboard <<< "$content"

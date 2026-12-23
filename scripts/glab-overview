@@ -3,7 +3,6 @@
 set -euo pipefail
 
 requests=()
-selected_number=0
 
 # internals
 

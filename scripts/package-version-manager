@@ -26,23 +26,19 @@ fi
 
 for maintainer in "${selected_maintainers[@]}"
 do
-    for package in "$(${maintainer%-*} --version | grep -oE '\w+?\s?(version)?\s?\w+\.\w+\.\w+' | head -n1 | tr '[:upper:]' '[:lower:]')"
-    do
-        update_report["${maintainer}"]="${package##* }"
-    done
+    package="$(${maintainer%-*} --version | grep -oE '\w+?\s?(version)?\s?\w+\.\w+\.\w+' | head -n1 | tr '[:upper:]' '[:lower:]')"
+    update_report["${maintainer}"]="${package##* }"
 
     echo -e "\033[1;33m${maintainer%-*}\033[0m"
     "$maintainer"
 
-    for package in "$(${maintainer%-*} --version | grep -oE '\w+?\s?(version)?\s?\w+\.\w+\.\w+' | head -n1 | tr '[:upper:]' '[:lower:]')"
-    do
-        if [ "${update_report["${maintainer}"]}" == "${package##* }" ]
-        then
-            update_report["${maintainer}"]="${package##* } is already latest version"
-        else
-            update_report["${maintainer}"]+=" => ${package##* }"
-        fi
-    done
+    package="$(${maintainer%-*} --version | grep -oE '\w+?\s?(version)?\s?\w+\.\w+\.\w+' | head -n1 | tr '[:upper:]' '[:lower:]')"
+    if [ "${update_report["${maintainer}"]}" == "${package##* }" ]
+    then
+        update_report["${maintainer}"]="${package##* } is already latest version"
+    else
+        update_report["${maintainer}"]+=" => ${package##* }"
+    fi
 done
 
 echo -e "\n\033[1;35mUpdate Report Summary\033[0m"

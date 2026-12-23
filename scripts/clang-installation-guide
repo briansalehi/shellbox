@@ -7,10 +7,10 @@ machine="$(uname -m)"
 distro="$(awk '{FS="="} $1=="ID" {print $2}' /etc/os-release | tr -d '"')"
 release="$(awk '{FS="="} $1=="VERSION_ID" {print $2}' /etc/os-release | tr -d '"')"
 
-error()   { tput bold; tput setaf 1; echo $@; tput sgr0; exit 1; }
-notice()  { tput bold; tput setaf 3; echo $@; tput sgr0; }
-success() { tput bold; tput setaf 2; echo $@; tput sgr0; }
-code()    { tput dim; tput setaf 8; echo -e "\n\t$@\n"; tput sgr0; }
+error()   { tput bold; tput setaf 1; echo "$@"; tput sgr0; exit 1; }
+notice()  { tput bold; tput setaf 3; echo "$@"; tput sgr0; }
+success() { tput bold; tput setaf 2; echo "$@"; tput sgr0; }
+code()    { tput dim; tput setaf 8; echo -e "\n\t$*\n"; tput sgr0; }
 
 case "$(uname -m)" in
     x86_64)
@@ -24,11 +24,11 @@ case "$(uname -m)" in
         error "Incompatible machine: ${machine}" ;;
 esac
 
-[ -d ${source_path} ] || mkdir -p ${source_path} || error "Cannot create ${source_path}"
+[ -d "${source_path}" ] || mkdir -p "${source_path}" || error "Cannot create ${source_path}"
 
-cd ${source_path} || error "Cannot move to ${source_path}"
+cd "${source_path}" || error "Cannot move to ${source_path}"
 
-if [ -d ${source_path}/llvm-project ]
+if [ -d "${source_path}"/llvm-project ]
 then
     notice "Updating repository"
     cd llvm-project || error "${source_path}/llvm-project directory does not exist"
@@ -41,9 +41,9 @@ else
 fi
 
 # all available versions
-read -a versions <<< $(git tag | grep "^llvmorg-[0-9]\+.[0-9]\+.[0-9]\+$" | sort -t '-' -k 2 -n -r | cut -d'-' -f2 | xargs)
+read -ra versions <<< "$(git tag | grep "^llvmorg-[0-9]\+.[0-9]\+.[0-9]\+$" | sort -t '-' -k 2 -n -r | cut -d'-' -f2 | xargs)"
 
-cd ${source_path}
+cd "${source_path}" || error "Cannot move to ${source_path}"
 
 index=0
 version="${versions[$index]}"
@@ -54,7 +54,7 @@ unarchived="${archive%.tar.xz*}"
 notice "Downloading archive"
 while ! [ -f "$archive" ]
 do
-    if ! wget -c -q --show-progress https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/clang+llvm-${version}-${build}.tar.xz
+    if ! wget -c -q --show-progress https://github.com/llvm/llvm-project/releases/download/"llvmorg-${version}/clang+llvm-${version}-${build}.tar.xz"
     then
         echo -ne "\e[1;31mVersion ${version} does not have a compatible binary for $(uname -m), "
         index=$((index + 1))

@@ -28,8 +28,8 @@ dense_column()
         [[ "${line_length}" -gt "$max_line_width" ]] && max_line_width="${line_length}" && line_bytes=${#line}
     done
 
-    max_line_width=$((max_line_width + $margin))
-    line_bytes=$((line_bytes + $margin))
+    max_line_width=$((max_line_width + margin))
+    line_bytes=$((line_bytes + margin))
     max_columns=$((max_width / max_line_width))
     [[ $((max_width % max_line_width)) -le $margin ]] && max_columns=$((max_columns + 1))
     [[ $((total_lines % max_columns)) -gt 0 ]] && remaining_line=1
@@ -37,9 +37,9 @@ dense_column()
 
     for line_number in $(seq 1 $max_lines)
     do
-        for column_number in $(seq $line_number $max_lines $total_lines)
+        for column_number in $(seq "$line_number" "$max_lines" "$total_lines")
         do
-            last_column=$(seq $line_number $max_lines $total_lines | tail -n1)
+            last_column=$(seq "$line_number" "$max_lines" "$total_lines" | tail -n1)
             line="$(sed -n "$((column_number))p" "$buffer")"
 
             if [[ $column_number -eq $last_column ]]

@@ -15,7 +15,7 @@ btools_exit()   { btools_unload; echo -e "\e[1;31m$1\e[0m"; btools_defect;      
 btools_rewind() { btools_unload; echo -ne "\e[1;31m\u2717\e[0m "; return 1;     }
 btools_check()  { btools_unload; echo -e  "\e[1;32m\u2713\e[0m ";               }
 btools_failed() { [ $? -eq 130 ] && return 0; btools_rewind; return 1;          }
-btools_wait()   { btools_step "$1"; wait $btools_tpid || return $?;             }
+btools_wait()   { btools_step "$1"; wait "$btools_tpid" || return $?;             }
 btools_start()  { eval "$2" &>/tmp/task & btools_tpid=$!; btools_wait "$1";     }
 btools_step()   { echo -n  "$1 "; btools_load; trap 'btools_sigint' INT;        }
 btools_error()  { echo -e "\e[1;31m$1\e[0m"; btools_defect; return 1;           }

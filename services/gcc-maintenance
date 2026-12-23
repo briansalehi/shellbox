@@ -77,7 +77,7 @@ window_stream() {
     printf '\033[%s;%sH' "${reference_row}" 0
 }
 
-[ -w "${source_path}" ] && mkdir --parents "${source_path}" || error "Insufficient access to ${source_path}"
+{ [ -w "${source_path}" ] && mkdir --parents "${source_path}"; } || error "Insufficient access to ${source_path}"
 cd "${source_path}" || error "Cannot move to ${source_path}"
 
 if ! [ -d gcc ]

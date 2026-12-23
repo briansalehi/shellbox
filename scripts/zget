@@ -22,4 +22,4 @@ do
     filename="$(awk '{print $2}' <<< "$record")"
 
     wget -L -c "${link}" "${filename:+-O}" "${filename}"
-done < ${list}
+done < "${list}"
