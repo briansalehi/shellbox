@@ -3,6 +3,8 @@ require('mini.ai').setup()
 
 -- auto-session
 require('auto-session').setup({
+    -- :restart restores its own session; a second restore collides on buffer names (E95).
+    auto_restore = vim.v.startreason ~= 'restart',
     suppressed_dirs = { '~/', '/' },
 })
 

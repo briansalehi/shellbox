@@ -1,6 +1,7 @@
 -- Async Make / Autotools / Kbuild runner with live output, quickfix parsing,
 -- interactive terminal fallback (menuconfig, nconfig, ...), and per-project
--- state (target, jobs, variables, build dir, configure args).
+-- state (target, jobs, variables, build dir, configure args), saved outside the
+-- project in stdpath('state').
 
 local M = {}
 
@@ -107,18 +108,42 @@ function M.project_kind(root)
     return nil
 end
 
+local function state_file()
+    return vim.fn.stdpath('state') .. '/make-projects.json'
+end
+
+-- Saved settings of every project, keyed by project root.
+local function read_saved()
+    if not exists(state_file()) then return {} end
+    local ok, data = pcall(function()
+        return vim.json.decode(table.concat(vim.fn.readfile(state_file()), '\n'))
+    end)
+    return (ok and type(data) == 'table') and data or {}
+end
+
+-- Re-reads the file first, so another nvim's changes to other projects survive.
+local function save_state(root)
+    local data = read_saved()
+    data[root] = states[root]
+    vim.fn.mkdir(vim.fn.stdpath('state'), 'p')
+    local tmp = state_file() .. '.' .. vim.fn.getpid()
+    vim.fn.writefile({ vim.json.encode(data) }, tmp)
+    vim.uv.fs_rename(tmp, state_file())
+end
+
 function M.state(root)
     root = root or M.project_root()
     if not states[root] then
-        states[root] = {
+        local defaults = {
             dir = root,
             target = nil,
             jobs = default_jobs(),
             vars = '',
             configure_args = '',
             last_cmd = nil,
-            last_prefix = vim.fn.expand('~/.local'),
+            last_install = 'PREFIX=' .. vim.fn.expand('~/.local'),
         }
+        states[root] = vim.tbl_extend('force', defaults, read_saved()[root] or {})
     end
     return states[root]
 end
@@ -487,16 +512,19 @@ function M.select_target()
         if not choice then return end
         if choice == '(default)' then
             st.target = nil
+            save_state(root)
             vim.notify('Make: target reset to default')
         elseif choice == 'Custom...' then
             vim.ui.input({ prompt = 'Make target: ', default = st.target or '' }, function(input)
                 if input and vim.trim(input) ~= '' then
                     st.target = vim.trim(input)
+                    save_state(root)
                     vim.notify('Make: target = ' .. st.target)
                 end
             end)
         else
             st.target = choice
+            save_state(root)
             vim.notify('Make: target = ' .. st.target)
         end
     end)
@@ -576,9 +604,11 @@ function M.install(with_prompt)
     end
     vim.ui.input({
         prompt = 'Install args (e.g. DESTDIR=/tmp/stage or PREFIX=~/.local): ',
-        default = 'PREFIX=' .. (st.last_prefix or vim.fn.expand('~/.local')),
+        default = st.last_install,
     }, function(input)
         if not input or vim.trim(input) == '' then return end
+        st.last_install = input
+        save_state(root)
         local args = split_args(input)
         table.insert(args, 'install')
         M.run_make(args)
@@ -605,6 +635,7 @@ function M.run_custom()
     }, function(input)
         if not input then return end
         st.last_cmd = input
+        save_state(root)
         M.run_make(split_args(input))
     end)
 end
@@ -629,7 +660,10 @@ function M.settings()
         if item.key == 'jobs' then
             vim.ui.input({ prompt = 'Parallel jobs (-j): ', default = tostring(st.jobs) }, function(val)
                 local n = tonumber(val)
-                if n and n >= 1 then st.jobs = math.floor(n) end
+                if n and n >= 1 then
+                    st.jobs = math.floor(n)
+                    save_state(root)
+                end
             end)
         elseif item.key == 'dir' then
             vim.ui.input({
@@ -639,15 +673,22 @@ function M.settings()
             }, function(val)
                 if val == nil then return end
                 st.dir = normalize_dir(val, root)
+                save_state(root)
                 vim.notify('Make: dir = ' .. st.dir)
             end)
         elseif item.key == 'vars' then
-            vim.ui.input({ prompt = 'Make vars/flags (e.g. ARCH=arm64 O=build V=1): ', default = st.vars }, function(val)
-                if val then st.vars = vim.trim(val) end
+            vim.ui.input({ prompt = 'Make vars/flags (e.g. ARCH=arm64 CC=clang V=1): ', default = st.vars }, function(val)
+                if val then
+                    st.vars = vim.trim(val)
+                    save_state(root)
+                end
             end)
         elseif item.key == 'configure_args' then
             vim.ui.input({ prompt = './configure args: ', default = st.configure_args }, function(val)
-                if val then st.configure_args = vim.trim(val) end
+                if val then
+                    st.configure_args = vim.trim(val)
+                    save_state(root)
+                end
             end)
         elseif item.key == 'target' then
             M.select_target()
