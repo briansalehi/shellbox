@@ -14,6 +14,13 @@ cmp.setup({
     },
     mapping = cmp.mapping.preset.insert({
         ['<C-Space>'] = cmp.mapping.complete(),
+        ['<C-p>']     = cmp.mapping(function()
+            if cmp.visible() then
+                cmp.select_prev_item()
+            else
+                cmp.complete()
+            end
+        end, { 'i', 's' }),
         ['<C-e>']     = cmp.mapping.abort(),
         ['<CR>']      = cmp.mapping.confirm({ select = false }),
         ['<Tab>']     = cmp.mapping(function(fallback)
@@ -31,7 +38,5 @@ cmp.setup({
     }),
     sources = cmp.config.sources({
         { name = 'nvim_lsp' },
-    }, {
-        { name = 'buffer' },
     }),
 })

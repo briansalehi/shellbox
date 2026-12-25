@@ -60,7 +60,7 @@ run at startup. If you never see that warning, the sorter is already built.
 
 ## Plugins
 
-48 plugins managed by Neovim's built-in `vim.pack` (the list lives in `lua/plugins/init.lua`;
+47 plugins managed by Neovim's built-in `vim.pack` (the list lives in `lua/plugins/init.lua`;
 each plugin's setup lives in the matching module under `lua/plugins/`).
 
 Two HTML pages in `docs/` cover the same ground in more detail: `docs/plugins.html` is
@@ -103,7 +103,7 @@ table below **and** `docs/plugins.html`; record the change in `docs/changelog.ht
 
 | Plugin | Purpose |
 | --- | --- |
-| `nvim-cmp` + `cmp-nvim-lsp` + `cmp-buffer` | Completion, manual trigger only (`autocomplete = false`, `<C-Space>`) |
+| `nvim-cmp` + `cmp-nvim-lsp` | Completion, manual trigger only (`autocomplete = false`, `<C-Space>` / `<C-p>`) |
 | `LuaSnip` + `cmp_luasnip` + `friendly-snippets` | Snippet engine and community snippet pack |
 | `nvim-surround` | Add/change/delete surrounding quotes and brackets (`ys`, `cs`, `ds`, `yss` for a line, `S` in visual mode) |
 | `vim-illuminate` | Faintly highlights other occurrences of the symbol under the cursor. lsp (clangd) then regex — the treesitter provider needs nvim-treesitter master. `<A-n>` / `<A-p>` jump between them, `<A-i>` selects one |
