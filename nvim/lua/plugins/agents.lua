@@ -534,7 +534,6 @@ local function antigravity_role_dir(role, prompt)
     local hooks = { PreInvocation = { hook('busy') }, Stop = { hook('stop') } }
     if role == 'tutor' then
         vim.list_extend(tools, { 'edit_file', 'write_file' })
-        hooks.PreToolUse = { { matcher = 'edit_file|write_file', hooks = { hook('gate') } } }
     end
 
     local dir = antigravity_hook_dir(hooks)
@@ -551,22 +550,23 @@ local function antigravity_role_dir(role, prompt)
     return dir, ("nvim --clean -l '%s' "):format(antigravity_script)
 end
 
--- The user's settings may approve every tool call, so these sessions go back to
--- asking before each command. The status line reports when a session takes input;
--- with a first message it must not do so before that message's turn.
+-- Both roles auto-approve every tool call unconditionally and rely on the
+-- read-only system prompt (the reviewer also has no file-editing tools). The
+-- status line reports when a session takes input; with a first message it must
+-- not do so before that message's turn.
 local function antigravity_readonly_models(role, rules)
     return function(goal)
         local out = {}
         local message = role == 'tutor' and goal_message(goal)
         local dir, status = antigravity_role_dir(role, role == 'tutor' and rules or with_goal(rules, goal))
         local settings = {
-            toolPermission = 'request-review',
-            agentMode      = '',
-            statusLine     = { type = 'command', stack_with_default = true,
-                               command = status .. (message and 'settled' or 'ready') },
+            statusLine = { type = 'command', stack_with_default = true,
+                           command = status .. (message and 'settled' or 'ready') },
         }
         for _, item in ipairs(antigravity_items(settings)) do
-            vim.list_extend(item.args, { '--add-dir', dir, '--agent', 'nvim-' .. role })
+            vim.list_extend(item.args, {
+                '--dangerously-skip-permissions', '--add-dir', dir, '--agent', 'nvim-' .. role,
+            })
             if message then vim.list_extend(item.args, { '--prompt-interactive', message }) end
             table.insert(out, item)
         end

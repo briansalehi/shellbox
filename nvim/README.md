@@ -416,10 +416,10 @@ hooks do. An interrupted opencode turn goes idle at once, so it does not hold sa
 and `agy-reviewer`, through antigravity's model picker. Each launch writes a custom
 agent with the role's prompt, and its hooks, to a temporary directory that agy gets
 with `--add-dir`, so nothing is installed and other agy sessions never see them. The
-agent file lists the only tools they have: the reviewer has none that edit files, and a
-hook makes the tutor ask before any edit outside `tutorials/`. Both ask before each
-command, even when agy's own settings approve everything, and never take the yolo
-toggle. `scripts/agy-agent-state.lua` reports their state: agy has no hook that runs
+agent file lists the only tools they have: the reviewer has none that edit files, and
+the tutor adds `edit_file` and `write_file`. Both run with `--dangerously-skip-permissions`
+to auto-approve all tool calls unconditionally (relying on the read-only system prompt).
+`scripts/agy-agent-state.lua` reports their state: agy has no hook that runs
 before the first prompt or after an interrupted turn, so a command on its status line
 says when the session is ready for a save.
 

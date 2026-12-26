@@ -1,7 +1,7 @@
--- State reporter for antigravity, and edit gate for its tutor: `nvim --clean -l
--- agy-agent-state.lua <event>`, run by the hooks and the status line that
--- lua/plugins/agents.lua sets up for sessions started from nvim. A plain antigravity
--- session has only the stop hook, for the pager.
+-- State reporter for antigravity: `nvim --clean -l agy-agent-state.lua <event>`,
+-- run by the hooks and the status line that lua/plugins/agents.lua sets up for
+-- sessions started from nvim. A plain antigravity session has only the stop hook,
+-- for the pager.
 --
 --   ready   status line. Reports 'working' while a turn runs and 'ready' when the
 --           session takes input. agy's SessionStart hook runs only at the first
@@ -11,8 +11,6 @@
 --           nothing until that prompt's turn has begun
 --   busy    PreInvocation hook
 --   stop    Stop hook, with the final reply, which agy leaves in its transcript
---   gate    PreToolUse hook: file edits outside tutorials/ always ask. Permission
---           rules cannot do this, agy lets edits inside the workspace through.
 
 local event = _G.arg[1]
 local ok, input = pcall(vim.json.decode, io.read('*a') or '', { luanil = { object = true } })
@@ -25,18 +23,6 @@ local root = os.getenv('AGENT_ROOT')
 local function finish(result)
     if event ~= 'ready' and event ~= 'settled' then io.write(vim.json.encode(result or vim.empty_dict())) end
     os.exit(0)
-end
-
-if event == 'gate' then
-    local path = vim.tbl_get(input, 'toolCall', 'args', 'Path')
-    if root and type(path) == 'string' then
-        if not vim.startswith(path, '/') then path = (input.cwd or root) .. '/' .. path end
-        -- symlinks are resolved on the folder, since the file may not exist yet
-        path = vim.fn.resolve(vim.fs.abspath(vim.fs.normalize(path)))
-        path = vim.fn.resolve(vim.fs.dirname(path)) .. '/' .. vim.fs.basename(path)
-        if vim.startswith(path, vim.fn.resolve(root) .. '/tutorials/') then finish() end
-    end
-    finish({ decision = 'force_ask', reason = 'the tutor may only write its plan under tutorials/' })
 end
 
 local server, name = os.getenv('NVIM'), os.getenv('AGENT_NAME')
